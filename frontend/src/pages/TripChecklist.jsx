@@ -11,6 +11,7 @@ import { getAuth } from '../api/authStorage.js'
 import { prepAlertKey, useDismissedAlerts } from '../lib/dismissedAlerts.js'
 import { CATEGORY_LABELS, dueBadge, dueOptionsFor, formatDueDate, relevantItems } from '../lib/checklist.js'
 import { placeLabel } from '../lib/tripPlace.js'
+import Loading, { Busy } from '../components/Loading.jsx'
 import './TripChecklist.css'
 
 const CONTENT_MAX_LENGTH = 100
@@ -30,6 +31,8 @@ export default function TripChecklist() {
   const [loadError, setLoadError] = useState('')
   const [actionError, setActionError] = useState('')
   const [busyId, setBusyId] = useState(null)
+  // 처리 중인 항목에서 무엇을 하는 중인지 ('toggle' | 'delete') — 누른 곳에만 로딩 표시를 한다
+  const [busyAction, setBusyAction] = useState(null)
   const [content, setContent] = useState('')
   const [dueOffsetDays, setDueOffsetDays] = useState(1)
 
@@ -59,8 +62,9 @@ export default function TripChecklist() {
     }
   }, [tripId])
 
-  async function run(id, action) {
+  async function run(id, action, kind = null) {
     setBusyId(id)
+    setBusyAction(kind)
     setActionError('')
     try {
       await action()
@@ -72,17 +76,17 @@ export default function TripChecklist() {
   }
 
   function handleToggle(item) {
-    return run(item.itemId, async () => {
-      const updated = await setChecklistItemChecked(tripId, item.itemId, !item.checked)
-      setItems((prev) => prev.map((p) => (p.itemId === updated.itemId ? updated : p)))
-    })
+    return run(item.itemNo, async () => {
+      const updated = await setChecklistItemChecked(tripId, item.itemNo, !item.checked)
+      setItems((prev) => prev.map((p) => (p.itemNo === updated.itemNo ? updated : p)))
+    }, 'toggle')
   }
 
   function handleDelete(item) {
-    return run(item.itemId, async () => {
-      await deleteChecklistItem(tripId, item.itemId)
-      setItems((prev) => prev.filter((p) => p.itemId !== item.itemId))
-    })
+    return run(item.itemNo, async () => {
+      await deleteChecklistItem(tripId, item.itemNo)
+      setItems((prev) => prev.filter((p) => p.itemNo !== item.itemNo))
+    }, 'delete')
   }
 
   // 고른 기한이 이미 지난 값이면(출발이 가까운 여행) 고를 수 있는 가장 이른 기한으로 바꿔 쓴다
@@ -98,7 +102,7 @@ export default function TripChecklist() {
     return run('add', async () => {
       const created = await addChecklistItem(tripId, { content: text, dueOffsetDays: selectedDue(trip) })
       setItems((prev) =>
-        [...prev, created].sort((a, b) => b.dueOffsetDays - a.dueOffsetDays || a.itemId - b.itemId)
+        [...prev, created].sort((a, b) => b.dueOffsetDays - a.dueOffsetDays || a.itemNo - b.itemNo)
       )
       setContent('')
     })
@@ -118,7 +122,7 @@ export default function TripChecklist() {
   }
 
   if (!trip || !items) {
-    return <div className="trip-checklist"><p className="trip-checklist__hint">불러오는 중...</p></div>
+    return <div className="trip-checklist"><Loading /></div>
   }
 
   // 기한이 이미 지난 미완료 항목(예: 출발 6일 전의 D-7 항목)은 보여주지 않는다
@@ -179,27 +183,28 @@ export default function TripChecklist() {
           </h2>
           <ul className="trip-checklist__list">
             {group.items.map((item) => (
-              <li key={item.itemId} className="trip-checklist__item">
+              <li key={item.itemNo} className="trip-checklist__item">
                 <label className="trip-checklist__label">
                   <input
                     type="checkbox"
                     checked={item.checked}
-                    disabled={busyId === item.itemId}
+                    disabled={busyId === item.itemNo}
                     onChange={() => handleToggle(item)}
                   />
                   <span className={item.checked ? 'trip-checklist__text trip-checklist__text--done' : 'trip-checklist__text'}>
                     {item.content}
                   </span>
+                  <Busy busy={busyId === item.itemNo && busyAction === 'toggle'} text="" />
                 </label>
                 {item.category === 'CUSTOM' && <span className="trip-checklist__tag">{CATEGORY_LABELS.CUSTOM}</span>}
                 <button
                   type="button"
                   className="btn trip-checklist__remove"
                   aria-label={`${item.content} 삭제`}
-                  disabled={busyId === item.itemId}
+                  disabled={busyId === item.itemNo}
                   onClick={() => handleDelete(item)}
                 >
-                  삭제
+                  <Busy busy={busyId === item.itemNo && busyAction === 'delete'} text="">삭제</Busy>
                 </button>
               </li>
             ))}
@@ -231,7 +236,7 @@ export default function TripChecklist() {
             ))}
           </select>
           <button type="submit" className="btn btn-primary" disabled={busyId !== null || !content.trim()}>
-            추가
+            <Busy busy={busyId === 'add'} text="추가 중...">추가</Busy>
           </button>
         </div>
       </form>

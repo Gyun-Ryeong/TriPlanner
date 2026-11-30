@@ -70,6 +70,12 @@
   cursor: not-allowed;
 }
 
+/* 저장 중인 토글 옆의 로딩 표시 */
+.profile-edit__toggle-row > .spinner {
+  margin-right: 10px;
+  color: var(--color-primary);
+}
+
 .toggle:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -188,6 +194,33 @@
   font-size: 13px;
   line-height: 1.6;
   color: var(--color-text-muted);
+}
+
+/* 인증번호 입력칸 + 받기 버튼 한 줄 */
+.profile-edit__code-row {
+  display: flex;
+  gap: 8px;
+}
+
+.profile-edit__code-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-edit__code-row .btn {
+  flex-shrink: 0;
+}
+
+.profile-edit__code-row .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.profile-edit__code-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
 .profile-edit__modal-actions {

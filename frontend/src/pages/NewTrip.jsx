@@ -4,6 +4,7 @@ import { createTrip } from '../api/trips.js'
 import { getRegionCatalog } from '../api/weather.js'
 import BackButton from '../components/BackButton.jsx'
 import KoreaMap from '../components/KoreaMap.jsx'
+import { Busy } from '../components/Loading.jsx'
 import './NewTrip.css'
 
 const REGIONS = [
@@ -205,7 +206,9 @@ export default function NewTrip() {
 
       <div className="newtrip__footer">
         <button type="button" className="btn btn-primary" disabled={submitting} onClick={handleSubmit}>
-          {submitting ? '생성 중...' : `${selectedRegion?.name}${chosenCity ? ` · ${chosenCity}` : ''} 선택 · 다음 단계로 진행 →`}
+          <Busy busy={submitting} text="생성 중...">
+            {`${selectedRegion?.name}${chosenCity ? ` · ${chosenCity}` : ''} 선택 · 다음 단계로 진행 →`}
+          </Busy>
         </button>
       </div>
     </div>

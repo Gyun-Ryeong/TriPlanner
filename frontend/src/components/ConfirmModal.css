@@ -1,0 +1,64 @@
+/* 챗봇 작은 창(1000), 안내 토스트(1100), 탈퇴 창(1200)보다 위에 둔다 */
+.confirm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(17, 24, 39, 0.45);
+}
+
+.confirm-modal {
+  width: 100%;
+  max-width: 400px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  text-align: left;
+  box-shadow: 0 20px 50px rgba(16, 24, 40, 0.25);
+}
+
+.confirm-modal__title {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.confirm-modal__message {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+  /* 문구의 \n 은 줄바꿈으로 보여준다 */
+  white-space: pre-line;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.confirm-modal__error {
+  margin: -6px 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.confirm-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.confirm-modal__actions .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.confirm-modal__actions .confirm-modal__danger {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: #fff;
+}
+
+.confirm-modal__actions .confirm-modal__danger:hover:not(:disabled) {
+  background: #b91c1c;
+}

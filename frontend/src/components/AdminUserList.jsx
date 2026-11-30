@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getAdminUsers, restoreAdminUser } from '../api/admin.js'
+import ConfirmModal from './ConfirmModal.jsx'
+import Loading, { Busy } from './Loading.jsx'
 
 function formatDate(value) {
   if (!value) return '-'
@@ -11,6 +13,9 @@ export default function AdminUserList() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [keyword, setKeyword] = useState('')
+  const [restoreTarget, setRestoreTarget] = useState(null)
+  const [restoring, setRestoring] = useState(false)
+  const [restoreError, setRestoreError] = useState('')
 
   function fetchUsers() {
     return getAdminUsers()
@@ -23,14 +28,23 @@ export default function AdminUserList() {
   }
 
   // 탈퇴 회원 복구: 보관 기간 안에만 가능하다
-  async function handleRestore(user) {
-    if (!window.confirm(`${user.email} 회원의 탈퇴를 취소하고 계정을 복구할까요?`)) return
+  async function handleRestore() {
+    setRestoring(true)
+    setRestoreError('')
     try {
-      await restoreAdminUser(user.userId)
+      await restoreAdminUser(restoreTarget.userId)
+      setRestoreTarget(null)
       reloadUsers()
     } catch (err) {
-      setError(err.message)
+      setRestoreError(err.message)
+    } finally {
+      setRestoring(false)
     }
+  }
+
+  function closeRestore() {
+    setRestoreTarget(null)
+    setRestoreError('')
   }
 
   function reloadUsers() {
@@ -67,7 +81,7 @@ export default function AdminUserList() {
             onChange={(event) => setKeyword(event.target.value)}
           />
           <button type="button" className="btn" onClick={reloadUsers} disabled={loading}>
-            새로고침
+            <Busy busy={loading}>새로고침</Busy>
           </button>
         </div>
       </div>
@@ -108,7 +122,7 @@ export default function AdminUserList() {
                     <>
                       <span className="badge badge-danger">탈퇴</span>
                       <span className="admin__hint"> {formatDate(user.purgeAt)} 파기 예정 </span>
-                      <button type="button" className="btn" onClick={() => handleRestore(user)}>
+                      <button type="button" className="btn" onClick={() => setRestoreTarget(user)}>
                         복구
                       </button>
                     </>
@@ -118,6 +132,13 @@ export default function AdminUserList() {
                 </td>
               </tr>
             ))}
+            {loading && (
+              <tr>
+                <td colSpan={9}>
+                  <Loading text="회원 목록을 불러오는 중..." />
+                </td>
+              </tr>
+            )}
             {!loading && filtered.length === 0 && (
               <tr>
                 <td colSpan={9} className="admin__empty">
@@ -128,6 +149,19 @@ export default function AdminUserList() {
           </tbody>
         </table>
       </div>
+
+      {restoreTarget && (
+        <ConfirmModal
+          title="계정을 복구할까요?"
+          message={`${restoreTarget.email} 회원의 탈퇴를 취소하고 계정을 복구해요.`}
+          confirmLabel="복구"
+          busyLabel="복구 중..."
+          busy={restoring}
+          error={restoreError}
+          onConfirm={handleRestore}
+          onCancel={closeRestore}
+        />
+      )}
     </section>
   )
 }

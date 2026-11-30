@@ -40,16 +40,16 @@ export function removeLastTripDay(tripId, confirmed = false) {
   return apiRequest(`/api/trips/${tripId}/days/last?confirmed=${confirmed}`, { method: 'DELETE', token: authToken() })
 }
 
-export function addTripItem(tripId, tripDayId, { placeId, itemType, visitOrder, memo }) {
-  return apiRequest(`/api/trips/${tripId}/days/${tripDayId}/items`, {
+export function addTripItem(tripId, dayNumber, { placeId, itemType, visitOrder, memo }) {
+  return apiRequest(`/api/trips/${tripId}/days/${dayNumber}/items`, {
     method: 'POST',
     body: { placeId, itemType, visitOrder, memo },
     token: authToken(),
   })
 }
 
-export function updateTripItem(tripId, tripDayId, itemId, { placeId, itemType, visitOrder, startTime, memo }) {
-  return apiRequest(`/api/trips/${tripId}/days/${tripDayId}/items/${itemId}`, {
+export function updateTripItem(tripId, dayNumber, itemNo, { placeId, itemType, visitOrder, startTime, memo }) {
+  return apiRequest(`/api/trips/${tripId}/days/${dayNumber}/items/${itemNo}`, {
     method: 'PUT',
     body: { placeId, itemType, visitOrder, startTime, memo },
     token: authToken(),
@@ -61,8 +61,8 @@ export function importChatPlan(request) {
   return apiRequest('/api/trips/import', { method: 'POST', body: request, token: authToken() })
 }
 
-export function deleteTripItem(tripId, tripDayId, itemId) {
-  return apiRequest(`/api/trips/${tripId}/days/${tripDayId}/items/${itemId}`, {
+export function deleteTripItem(tripId, dayNumber, itemNo) {
+  return apiRequest(`/api/trips/${tripId}/days/${dayNumber}/items/${itemNo}`, {
     method: 'DELETE',
     token: authToken(),
   })
@@ -74,8 +74,8 @@ export function getTripAlerts() {
 }
 
 // mode: 'driving'(자동차, 기본값) / 'walking'(도보)
-export function getDayRoute(tripId, tripDayId, mode = 'driving') {
-  return apiRequest(`/api/trips/${tripId}/days/${tripDayId}/route?mode=${encodeURIComponent(mode)}`, {
+export function getDayRoute(tripId, dayNumber, mode = 'driving') {
+  return apiRequest(`/api/trips/${tripId}/days/${dayNumber}/route?mode=${encodeURIComponent(mode)}`, {
     token: authToken(),
   })
 }
@@ -93,16 +93,16 @@ export function addChecklistItem(tripId, { content, dueOffsetDays }) {
   })
 }
 
-export function setChecklistItemChecked(tripId, itemId, checked) {
-  return apiRequest(`/api/trips/${tripId}/checklist/${itemId}`, {
+export function setChecklistItemChecked(tripId, itemNo, checked) {
+  return apiRequest(`/api/trips/${tripId}/checklist/${itemNo}`, {
     method: 'PUT',
     body: { checked },
     token: authToken(),
   })
 }
 
-export function deleteChecklistItem(tripId, itemId) {
-  return apiRequest(`/api/trips/${tripId}/checklist/${itemId}`, { method: 'DELETE', token: authToken() })
+export function deleteChecklistItem(tripId, itemNo) {
+  return apiRequest(`/api/trips/${tripId}/checklist/${itemNo}`, { method: 'DELETE', token: authToken() })
 }
 
 // 일정 변경·준비 알림: 체크리스트 기한이 지났거나 오늘까지인 항목, 출발 7일 이내인데 비어 있는 일정

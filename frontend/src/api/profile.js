@@ -42,11 +42,16 @@ export function changePassword({ currentPassword, newPassword }) {
   })
 }
 
-// 탈퇴는 현재 비밀번호와 확인 문구('회원탈퇴')를 서버에서도 검사한다
-export function withdraw({ password, confirmText }) {
+// 네이버 가입 회원의 탈퇴 인증번호를 계정 이메일로 보낸다
+export function requestWithdrawalCode() {
+  return apiRequest('/api/me/withdrawal/code', { method: 'POST', token: authToken() })
+}
+
+// 탈퇴는 확인 문구('회원탈퇴')와, 이메일 가입 회원은 현재 비밀번호, 네이버 가입 회원은 이메일 인증번호를 서버에서도 검사한다
+export function withdraw({ password, confirmText, code }) {
   return apiRequest('/api/me/withdrawal', {
     method: 'POST',
-    body: { password, confirmText },
+    body: { password, confirmText, code },
     token: authToken(),
   })
 }

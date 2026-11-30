@@ -11,6 +11,7 @@ import {
 } from '../lib/festivalCalendar.js'
 import { matchesQuery } from '../lib/hangul.js'
 import { useHolidays } from '../lib/useHolidays.js'
+import Loading from '../components/Loading.jsx'
 import './Festivals.css'
 
 const SIDO_KEY = 'triplanner_festival_sido'
@@ -147,13 +148,13 @@ function DayList({ day, ids, byId, loading, unavailable, onPick }) {
     return (
       <>
         <h2 className="festivals__panel-title">{title}</h2>
-        <p className="festivals__hint">
-          {loading
-            ? '축제 정보를 불러오는 중이에요…'
-            : unavailable
-              ? '축제 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'
-              : '이 날 열리는 축제가 없어요.'}
-        </p>
+        {loading ? (
+          <Loading text="축제 정보를 불러오는 중이에요…" />
+        ) : (
+          <p className="festivals__hint">
+            {unavailable ? '축제 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.' : '이 날 열리는 축제가 없어요.'}
+          </p>
+        )}
       </>
     )
   }
@@ -213,7 +214,7 @@ function Detail({ summary, state, onBack }) {
       <h2 className="festivals__detail-title">
         {title} <StatusBadge start={start} end={end} />
       </h2>
-      {!state && <p className="festivals__hint">자세한 내용을 불러오는 중이에요…</p>}
+      {!state && <Loading text="자세한 내용을 불러오는 중이에요…" />}
       {failed && <p className="festivals__error">{failed}</p>}
 
       <dl className="festivals__info">
@@ -383,7 +384,7 @@ export default function Festivals() {
             })}
           </div>
 
-          {loading && <p className="festivals__status-line">축제 정보를 불러오는 중이에요… (처음엔 몇 초 걸릴 수 있어요)</p>}
+          {loading && <Loading text="축제 정보를 불러오는 중이에요… (처음엔 몇 초 걸릴 수 있어요)" />}
           {unavailable && (
             <p className="festivals__status-line festivals__status-line--error">
               축제 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.

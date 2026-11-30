@@ -5,6 +5,7 @@ import { getNaverMapClientId } from '../api/config.js'
 import { loadNaverMapsScript } from '../lib/naverMaps.js'
 import { placeLabel } from '../lib/tripPlace.js'
 import { dayLabel, durationLabel } from '../lib/tripDuration.js'
+import Loading from '../components/Loading.jsx'
 import './TripSchedule.css'
 import './SharedTrip.css'
 
@@ -41,7 +42,7 @@ export default function SharedTrip() {
       .then((data) => {
         if (cancelled) return
         setTrip(data)
-        setSelectedDayId(data.days[0]?.tripDayId ?? null)
+        setSelectedDayId(data.days[0]?.dayNumber ?? null)
       })
       .catch((err) => {
         if (!cancelled) setError(err.message ?? '일정을 불러오지 못했어요.')
@@ -54,12 +55,12 @@ export default function SharedTrip() {
     }
   }, [code])
 
-  const selectedDay = trip?.days.find((day) => day.tripDayId === selectedDayId) ?? trip?.days[0]
+  const selectedDay = trip?.days.find((day) => day.dayNumber === selectedDayId) ?? trip?.days[0]
 
   // 장소만 1, 2, 3… 번호를 받는다 (메모만 있는 항목은 번호를 차지하지 않는다)
   const stopNumbers = new Map()
   selectedDay?.items.forEach((item) => {
-    if (item.placeId) stopNumbers.set(item.tripItemId, stopNumbers.size + 1)
+    if (item.placeId) stopNumbers.set(item.itemNo, stopNumbers.size + 1)
   })
 
   useEffect(() => {
@@ -96,7 +97,7 @@ export default function SharedTrip() {
     linesRef.current = []
 
     const points = selectedDay.items
-      .map((item) => ({ item, number: stopNumbers.get(item.tripItemId) }))
+      .map((item) => ({ item, number: stopNumbers.get(item.itemNo) }))
       .filter(({ item }) => item.placeLatitude != null && item.placeLongitude != null)
     const path = points.map(({ item }) => new window.naver.maps.LatLng(item.placeLatitude, item.placeLongitude))
 
@@ -147,7 +148,7 @@ export default function SharedTrip() {
   if (loading) {
     return (
       <div className="trip-schedule">
-        <p className="trip-schedule__meta">불러오는 중...</p>
+        <Loading />
       </div>
     )
   }
@@ -195,10 +196,10 @@ export default function SharedTrip() {
               <div className="trip-schedule__day-tab-list">
                 {trip.days.map((day) => (
                   <button
-                    key={day.tripDayId}
+                    key={day.dayNumber}
                     type="button"
-                    className={`trip-schedule__day-tab ${day.tripDayId === selectedDay?.tripDayId ? 'trip-schedule__day-tab--active' : ''}`}
-                    onClick={() => setSelectedDayId(day.tripDayId)}
+                    className={`trip-schedule__day-tab ${day.dayNumber === selectedDay?.dayNumber ? 'trip-schedule__day-tab--active' : ''}`}
+                    onClick={() => setSelectedDayId(day.dayNumber)}
                   >
                     {day.dayNumber}일차 ({day.items.filter((item) => item.placeId).length})
                   </button>
@@ -210,9 +211,9 @@ export default function SharedTrip() {
           {selectedDay?.items.length === 0 && <p className="trip-schedule__meta">이 날은 아직 등록된 일정이 없어요.</p>}
 
           {selectedDay?.items.map((item) => (
-            <div className="trip-schedule__stop" key={item.tripItemId}>
+            <div className="trip-schedule__stop" key={item.itemNo}>
               {item.placeId ? (
-                <span className="trip-schedule__stop-index">{stopNumbers.get(item.tripItemId)}</span>
+                <span className="trip-schedule__stop-index">{stopNumbers.get(item.itemNo)}</span>
               ) : (
                 <span className="trip-schedule__stop-index trip-schedule__stop-index--memo" aria-label="메모">
                   ✎
@@ -234,7 +235,10 @@ export default function SharedTrip() {
               <p>{mapError}</p>
             </div>
           ) : (
-            <div ref={mapContainerRef} className="trip-schedule__map-canvas" />
+            <>
+              <div ref={mapContainerRef} className="trip-schedule__map-canvas" />
+              {!mapReady && <Loading overlay text="지도를 불러오는 중..." />}
+            </>
           )}
         </div>
       </div>

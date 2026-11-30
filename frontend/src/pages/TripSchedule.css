@@ -215,6 +215,7 @@
 }
 
 .trip-schedule__map {
+  position: relative; /* 지도 위에 로딩 표시를 덮는다 */
   min-height: 640px;
   padding: 0;
   overflow: hidden;

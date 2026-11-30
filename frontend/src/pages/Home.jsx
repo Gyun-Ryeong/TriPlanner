@@ -9,6 +9,7 @@ import { useTripAlerts } from '../lib/tripAlertsContext.js'
 import { pickUpcomingTrip } from '../lib/upcomingTrip.js'
 import { placeLabel } from '../lib/tripPlace.js'
 import { durationLabel } from '../lib/tripDuration.js'
+import Loading from '../components/Loading.jsx'
 import './Home.css'
 
 function formatUpcomingDate(startDate, endDate) {
@@ -193,7 +194,7 @@ export default function Home() {
             <Link to="/mytrips/stats" className="card-link">전체 보기</Link>
           </div>
           {loadingTrip ? (
-            <p className="home__stat-sub">불러오는 중...</p>
+            <Loading />
           ) : upcomingTrip ? (
             <>
               <Link to={`/schedule/${upcomingTrip.tripId}`} className="home__trip-link">

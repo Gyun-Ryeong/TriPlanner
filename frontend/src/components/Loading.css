@@ -1,0 +1,82 @@
+/* 글자색을 따라가는 원. 크기는 주변 글자 크기에 맞춘다 */
+.spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.15em;
+  animation: spinner-rotate 0.7s linear infinite;
+}
+
+.spinner--before-text {
+  margin-right: 6px;
+}
+
+/* .btn 은 이미 간격(gap)이 있다 */
+.btn > .spinner--before-text {
+  margin-right: 0;
+}
+
+.spinner--large {
+  width: 32px;
+  height: 32px;
+  border-width: 3px;
+  color: var(--color-primary);
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px 16px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.loading--compact {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: inherit;
+  text-align: left;
+}
+
+.loading--compact .spinner--large {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
+
+.loading--overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.75);
+  pointer-events: none;
+}
+
+/* 처리 중인 버튼은 잠겨 있어도 원이 잘 보이게 덜 흐리게 한다 */
+button.btn:disabled:has(> .spinner),
+button.auth-submit:disabled:has(> .spinner) {
+  opacity: 0.85;
+}
+
+@keyframes spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 움직임 줄이기를 켠 사용자에게는 천천히 돌린다 (멈추면 처리 중인지 알 수 없다) */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+}

@@ -1,5 +1,6 @@
 import { memo, useEffect, useState } from 'react'
 import { ComposableMap, Geographies, Geography } from '@vnedyalk0v/react19-simple-maps'
+import Loading from './Loading.jsx'
 
 // 지도 경계 데이터(public/korea-provinces.json) 출처: 통계청 SGIS,
 // https://github.com/southkorea/southkorea-maps (공공누리 제1유형)
@@ -53,7 +54,7 @@ function KoreaMap({ selected, onSelect }) {
   }
 
   if (!topology) {
-    return <p className="newtrip__map-error">지도를 불러오는 중...</p>
+    return <Loading text="지도를 불러오는 중..." />
   }
 
   return (

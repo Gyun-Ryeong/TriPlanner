@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ALERT_LEVEL_LABEL } from '../lib/tripAlertsContext.js'
 import { placeLabel } from '../lib/tripPlace.js'
+import Loading from './Loading.jsx'
 import './TripAlertList.css'
 
 export const FORECAST_NOTICE =
@@ -41,7 +42,7 @@ function localToday() {
 export function upcomingAlertsMessage(trip, alertData, alertLoading) {
   if (alertData && !alertData.alertsEnabled) return '여행 알림이 꺼져 있어요. 프로필 수정에서 다시 켤 수 있어요.'
   if (trip.endDate < localToday()) return '이미 지난 여행이라 알림이 없어요.'
-  if (alertLoading && !alertData) return '불러오는 중...'
+  if (alertLoading && !alertData) return <Loading compact />
   return '알림 정보를 불러오지 못했어요.'
 }
 
@@ -122,7 +123,7 @@ export function TripAlertSummary({ trip }) {
 // 모든 여행의 알림 목록 (Home 패널, 알림 탭, 헤더 종 드롭다운에서 공용)
 export function TripAlertsOverview({ data, loading, error, onDismiss }) {
   if (!data) {
-    if (loading) return <p className="trip-alert__note">불러오는 중...</p>
+    if (loading) return <Loading />
     if (error) return <p className="trip-alert__note">여행 알림을 불러오지 못했어요.</p>
     return null
   }
