@@ -13,13 +13,115 @@
   gap: 24px;
   padding: 44px 48px;
   border-radius: 24px;
-  /* 하늘보다 육교가 보이도록 사진 아래쪽을 보여 주고, 아주 옅은 파란색을 전체에 고르게 덮는다 */
-  background:
-    linear-gradient(rgba(47, 95, 224, 0.25), rgba(47, 95, 224, 0.25)),
-    url('/images/home-banner.jpg') center 74% / cover no-repeat,
-    #2f5fe0;
+  /* 사진은 .home__slides 가 깔고, 아주 옅은 파란색(::after)을 그 위에 고르게 덮는다 */
+  background: #2f5fe0;
   color: #fff;
   overflow: hidden;
+}
+
+/* 배너 사진 슬라이드: 사진을 겹쳐 두고 보이는 한 장만 천천히 나타나게 */
+.home__slides {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.home__slide {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.home__slide.is-active {
+  opacity: 1;
+}
+
+.home__banner:not(.home__banner--guest)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgba(47, 95, 224, 0.25);
+  pointer-events: none;
+}
+
+.home__slide-dots {
+  position: absolute;
+  right: 24px;
+  bottom: 18px;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+}
+
+.home__slide-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.home__slide-dot.is-active {
+  width: 22px;
+  background: #fff;
+}
+
+/* 좌우 화살표: 배너 양 끝 가운데. 평소엔 옅게, 배너에 마우스를 올리면 진하게 */
+.home__slide-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(15, 30, 70, 0.28);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0.7;
+  transform: translateY(-50%);
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.home__slide-arrow--prev {
+  left: 8px;
+}
+
+.home__slide-arrow--next {
+  right: 12px;
+}
+
+.home__banner:hover .home__slide-arrow {
+  opacity: 1;
+}
+
+.home__slide-arrow:hover {
+  background: rgba(15, 30, 70, 0.45);
+}
+
+.home__slide-arrow:focus-visible,
+.home__slide-dot:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home__slide,
+  .home__slide-dot {
+    transition: none;
+  }
 }
 
 .home__banner--guest {
@@ -217,6 +319,10 @@
 @media (max-width: 900px) {
   .home__banner {
     padding: 32px 28px;
+  }
+  /* 사진 배너는 좌우 화살표가 글자를 가리지 않게 옆 여백을 더 둔다 */
+  .home__banner:not(.home__banner--guest) {
+    padding: 32px 52px 44px;
   }
   .home__banner-title {
     font-size: 28px;

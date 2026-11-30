@@ -42,6 +42,22 @@ export function ArrowLeftIcon(props) {
   )
 }
 
+export function ChevronLeftIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="m15 18-6-6 6-6" />
+    </Svg>
+  )
+}
+
+export function ChevronRightIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="m9 18 6-6-6-6" />
+    </Svg>
+  )
+}
+
 export function BotIcon(props) {
   return (
     <Svg {...props}>
