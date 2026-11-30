@@ -28,7 +28,6 @@ const BANNER_SLIDES = [
   { src: '/images/home/slide-7.jpg', pos: 'center 65%' },  // 단풍 숲길
   { src: '/images/home/slide-8.jpg', pos: 'center 45%' },  // 안개 낀 호수
   { src: '/images/home/slide-9.jpg', pos: 'center 55%' },  // 단풍 계곡
-  { src: '/images/home/slide-10.jpg', pos: 'center 50%' }, // 야경 다리
 ]
 const SLIDE_MS = 5000
 
