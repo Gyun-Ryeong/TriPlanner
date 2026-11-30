@@ -82,23 +82,23 @@ public class TripController {
         return ResponseEntity.ok(checklistService.addItem(authentication.getName(), tripId, request));
     }
 
-    @PutMapping("/{tripId}/checklist/{itemId}")
+    @PutMapping("/{tripId}/checklist/{itemNo}")
     public ResponseEntity<ChecklistItemResponse> checkChecklistItem(
             Authentication authentication,
             @PathVariable Long tripId,
-            @PathVariable Long itemId,
+            @PathVariable Integer itemNo,
             @Valid @RequestBody ChecklistCheckRequest request
     ) {
-        return ResponseEntity.ok(checklistService.setChecked(authentication.getName(), tripId, itemId, request.checked()));
+        return ResponseEntity.ok(checklistService.setChecked(authentication.getName(), tripId, itemNo, request.checked()));
     }
 
-    @DeleteMapping("/{tripId}/checklist/{itemId}")
+    @DeleteMapping("/{tripId}/checklist/{itemNo}")
     public ResponseEntity<Void> deleteChecklistItem(
             Authentication authentication,
             @PathVariable Long tripId,
-            @PathVariable Long itemId
+            @PathVariable Integer itemNo
     ) {
-        checklistService.deleteItem(authentication.getName(), tripId, itemId);
+        checklistService.deleteItem(authentication.getName(), tripId, itemNo);
         return ResponseEntity.noContent().build();
     }
 
@@ -113,14 +113,14 @@ public class TripController {
         return ResponseEntity.ok(tripAlertService.getAlerts(authentication.getName()));
     }
 
-    @GetMapping("/{tripId}/days/{tripDayId}/route")
+    @GetMapping("/{tripId}/days/{dayNumber}/route")
     public ResponseEntity<RouteResponse> getDayRoute(
             Authentication authentication,
             @PathVariable Long tripId,
-            @PathVariable Long tripDayId,
+            @PathVariable Integer dayNumber,
             @RequestParam(defaultValue = "driving") String mode
     ) {
-        return ResponseEntity.ok(routeService.getDayRoute(authentication.getName(), tripId, tripDayId, mode));
+        return ResponseEntity.ok(routeService.getDayRoute(authentication.getName(), tripId, dayNumber, mode));
     }
 
     @PostMapping
@@ -192,35 +192,35 @@ public class TripController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/{tripId}/days/{tripDayId}/items")
+    @PostMapping("/{tripId}/days/{dayNumber}/items")
     public ResponseEntity<TripItemResponse> addItem(
             Authentication authentication,
             @PathVariable Long tripId,
-            @PathVariable Long tripDayId,
+            @PathVariable Integer dayNumber,
             @Valid @RequestBody TripItemRequest request
     ) {
-        return ResponseEntity.ok(tripService.addItem(authentication.getName(), tripId, tripDayId, request));
+        return ResponseEntity.ok(tripService.addItem(authentication.getName(), tripId, dayNumber, request));
     }
 
-    @PutMapping("/{tripId}/days/{tripDayId}/items/{itemId}")
+    @PutMapping("/{tripId}/days/{dayNumber}/items/{itemNo}")
     public ResponseEntity<TripItemResponse> updateItem(
             Authentication authentication,
             @PathVariable Long tripId,
-            @PathVariable Long tripDayId,
-            @PathVariable Long itemId,
+            @PathVariable Integer dayNumber,
+            @PathVariable Integer itemNo,
             @Valid @RequestBody TripItemRequest request
     ) {
-        return ResponseEntity.ok(tripService.updateItem(authentication.getName(), tripId, tripDayId, itemId, request));
+        return ResponseEntity.ok(tripService.updateItem(authentication.getName(), tripId, dayNumber, itemNo, request));
     }
 
-    @DeleteMapping("/{tripId}/days/{tripDayId}/items/{itemId}")
+    @DeleteMapping("/{tripId}/days/{dayNumber}/items/{itemNo}")
     public ResponseEntity<Void> deleteItem(
             Authentication authentication,
             @PathVariable Long tripId,
-            @PathVariable Long tripDayId,
-            @PathVariable Long itemId
+            @PathVariable Integer dayNumber,
+            @PathVariable Integer itemNo
     ) {
-        tripService.deleteItem(authentication.getName(), tripId, tripDayId, itemId);
+        tripService.deleteItem(authentication.getName(), tripId, dayNumber, itemNo);
         return ResponseEntity.noContent().build();
     }
 }

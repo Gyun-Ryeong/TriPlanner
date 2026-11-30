@@ -3,7 +3,7 @@ package com.triplanner.backend.dto;
 import java.time.LocalTime;
 
 public record TripItemResponse(
-        Long tripItemId,
+        Integer itemNo,
         Long placeId,
         String placeContentId,
         String placeName,

@@ -97,9 +97,9 @@ public class PrepAlertService {
 
     // 장소·메모가 하나도 없는 날
     private Optional<PrepAlert> emptyDayAlert(Trip trip) {
-        List<TripDay> days = tripDayRepository.findByTrip_TripIdOrderByDayNumberAsc(trip.getTripId());
+        List<TripDay> days = tripDayRepository.findAllOfTrip(trip.getTripId());
         List<Integer> emptyDays = days.stream()
-                .filter(day -> tripItemRepository.findByTripDay_TripDayIdOrderByVisitOrderAsc(day.getTripDayId()).isEmpty())
+                .filter(day -> tripItemRepository.findDayItems(day.getId().tripId(), day.getDayNumber()).isEmpty())
                 .map(TripDay::getDayNumber)
                 .toList();
         if (emptyDays.isEmpty()) {

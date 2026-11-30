@@ -78,6 +78,12 @@ docker compose cp ~/category_codes.json rag:/app/cache/
 docker compose restart rag
 ```
 
+접속 기록 3개월 보관·자동 삭제 설정 (개인정보 처리방침에 적은 내용이라 꼭 설치):
+```bash
+sudo install -m 644 logrotate-triplanner /etc/logrotate.d/triplanner
+sudo logrotate --debug /etc/logrotate.d/triplanner    # 오류 없이 logs/*.log 를 찾으면 OK
+```
+
 ## 4. 확인
 
 ```bash
@@ -99,5 +105,6 @@ curl http://localhost/api/chat/x/progress   # 401 이면 백엔드까지 연결�
 - 코드 바꾼 뒤 (main 병합 후 서버에서): `cd ~/TriPlanner/deploy && ./update.sh`
   - 최신 main 을 받고, 바뀐 폴더에 맞는 서비스만 하나씩 다시 빌드해 띄운다 (frontend→web, backend→backend, rag_project→rag)
   - 직접 고르기: `./update.sh backend`, `./update.sh web rag`, `./update.sh all`
-- 로그: `docker compose logs -f rag` / `backend` / `web`
+  - **DB 구조가 바뀐 업데이트는 팀에서 받은 SQL 파일을 RDS 에 먼저 적용한다.** 안 하면 백엔드가 시작되지 않는다
+- 로그: `docker compose logs -f rag` / `backend`, 접속 기록은 `sudo tail -f logs/access.log`
 - 대화 기억은 챗봇 서버 메모리에 있어서 rag 를 재시작하면 이어지던 대화 조건이 사라진다.

@@ -36,6 +36,7 @@ public class WithdrawalService {
     private final TripItemRepository tripItemRepository;
     private final TripChecklistItemRepository checklistRepository;
     private final PasswordEncoder passwordEncoder;
+    private final WithdrawalCodeService codeService;
 
     public WithdrawalService(
             UserRepository userRepository,
@@ -43,8 +44,10 @@ public class WithdrawalService {
             TripDayRepository tripDayRepository,
             TripItemRepository tripItemRepository,
             TripChecklistItemRepository checklistRepository,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            WithdrawalCodeService codeService
     ) {
+        this.codeService = codeService;
         this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepository;
         this.tripRepository = tripRepository;
@@ -53,19 +56,38 @@ public class WithdrawalService {
         this.checklistRepository = checklistRepository;
     }
 
-    // 비밀번호와 확인 문구가 모두 맞아야 탈퇴한다 (화면에서 막아 두어도 API를 직접 부르는 경우를 위해 서버에서도 검사한다)
+    // 네이버 가입 회원(비밀번호 없음)이 탈퇴할 때 쓸 인증번호를 계정 이메일로 보낸다
+    public void sendCode(String email) {
+        User user = findActiveUser(email);
+        if (!user.isNaverSignup()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이메일로 가입한 계정은 비밀번호로 탈퇴합니다.");
+        }
+        codeService.issue(user.getUserId(), user.getEmail());
+    }
+
+    // 확인 문구와 함께 이메일 가입 회원은 비밀번호, 네이버 가입 회원은 이메일 인증번호가 맞아야 탈퇴한다
+    // (화면에서 막아 두어도 API를 직접 부르는 경우를 위해 서버에서도 검사한다)
     @Transactional
     public void withdraw(String email, WithdrawalRequest request) {
-        User user = userRepository.findByEmail(email)
-                .filter(found -> !found.isWithdrawn())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "사용자를 찾을 수 없습니다."));
-        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+        User user = findActiveUser(email);
+        if (!user.isNaverSignup()
+                && (request.password() == null || !passwordEncoder.matches(request.password(), user.getPassword()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "비밀번호가 올바르지 않습니다.");
         }
         if (!CONFIRM_TEXT.equals(request.confirmText().trim())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "확인 문구가 올바르지 않습니다. '" + CONFIRM_TEXT + "'를 정확히 입력해 주세요.");
         }
+        // 확인 문구를 틀렸을 때 인증번호를 써 버리지 않도록 마지막에 확인한다
+        if (user.isNaverSignup()) {
+            codeService.verify(user.getUserId(), request.code());
+        }
         user.withdraw();
+    }
+
+    private User findActiveUser(String email) {
+        return userRepository.findByEmail(email)
+                .filter(found -> !found.isWithdrawn())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "사용자를 찾을 수 없습니다."));
     }
 
     // 관리자 복구: 보관 기간 안에 탈퇴를 취소한다

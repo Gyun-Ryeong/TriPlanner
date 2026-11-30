@@ -3,7 +3,9 @@ package com.triplanner.backend.service;
 import com.triplanner.backend.domain.Place;
 import com.triplanner.backend.domain.Trip;
 import com.triplanner.backend.domain.TripDay;
+import com.triplanner.backend.domain.TripDayId;
 import com.triplanner.backend.domain.TripItem;
+import com.triplanner.backend.domain.TripItemId;
 import com.triplanner.backend.domain.User;
 import com.triplanner.backend.dto.ChatPlanImportRequest;
 import com.triplanner.backend.dto.ShareResponse;
@@ -124,7 +126,7 @@ public class TripService {
         generateDays(trip, request.startDate(), request.endDate());
 
         Map<LocalDate, TripDay> daysByDate = new HashMap<>();
-        for (TripDay day : tripDayRepository.findByTrip_TripIdOrderByDayNumberAsc(trip.getTripId())) {
+        for (TripDay day : tripDayRepository.findAllOfTrip(trip.getTripId())) {
             daysByDate.put(day.getDate(), day);
         }
 
@@ -136,8 +138,10 @@ public class TripService {
             int order = 1;
             for (ChatPlanImportRequest.Item planItem : planDay.items()) {
                 Place place = planItem.place() == null ? null : findOrCreatePlace(planItem.place());
+                // 새 일차라 항목 번호(itemNo)와 방문 순서가 처음에는 같다
                 tripItemRepository.save(new TripItem(
-                        day, place, planItem.itemType(), order++, planItem.startTime(), blankToNull(planItem.memo())));
+                        day, order, place, planItem.itemType(), order, planItem.startTime(), blankToNull(planItem.memo())));
+                order++;
             }
         }
 
@@ -177,7 +181,7 @@ public class TripService {
     // 마지막 일차 뒤에 하루를 더한다 (예: 2박 3일 → 3박 4일). 여행 종료일도 하루 늘어난다
     public TripDetailResponse addDay(String email, Long tripId) {
         Trip trip = getOwnedTrip(email, tripId);
-        List<TripDay> days = tripDayRepository.findByTrip_TripIdOrderByDayNumberAsc(trip.getTripId());
+        List<TripDay> days = tripDayRepository.findAllOfTrip(trip.getTripId());
         if (days.size() >= MAX_TRIP_DAYS) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "일정은 최대 " + MAX_TRIP_DAYS + "일까지 만들 수 있습니다.");
         }
@@ -193,13 +197,13 @@ public class TripService {
     // 그 일차에 일정이 들어 있으면 함께 사라지므로, 사용자가 확인했다는 뜻의 confirmed 가 true 일 때만 지운다
     public TripDetailResponse removeLastDay(String email, Long tripId, boolean confirmed) {
         Trip trip = getOwnedTrip(email, tripId);
-        List<TripDay> days = tripDayRepository.findByTrip_TripIdOrderByDayNumberAsc(trip.getTripId());
+        List<TripDay> days = tripDayRepository.findAllOfTrip(trip.getTripId());
         if (days.size() <= 1) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "일정은 최소 하루가 있어야 합니다.");
         }
 
         TripDay last = days.get(days.size() - 1);
-        List<TripItem> items = tripItemRepository.findByTripDay_TripDayIdOrderByVisitOrderAsc(last.getTripDayId());
+        List<TripItem> items = tripItemRepository.findDayItems(trip.getTripId(), last.getDayNumber());
         if (!items.isEmpty() && !confirmed) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     last.getDayNumber() + "일차에 일정 " + items.size() + "개가 있습니다. 삭제하면 함께 사라지니 확인이 필요합니다.");
@@ -218,38 +222,39 @@ public class TripService {
         tripRepository.delete(trip);
     }
 
-    public TripItemResponse addItem(String email, Long tripId, Long tripDayId, TripItemRequest request) {
+    public TripItemResponse addItem(String email, Long tripId, Integer dayNumber, TripItemRequest request) {
         Trip trip = getOwnedTrip(email, tripId);
-        TripDay day = getDayInTrip(trip, tripDayId);
+        TripDay day = getDayInTrip(trip, dayNumber);
         Place place = resolvePlace(request.placeId());
 
-        TripItem item = new TripItem(day, place, request.itemType(), request.visitOrder(), request.startTime(), request.memo());
+        int itemNo = tripItemRepository.nextItemNo(trip.getTripId(), day.getDayNumber());
+        TripItem item = new TripItem(day, itemNo, place, request.itemType(), request.visitOrder(), request.startTime(), request.memo());
         TripItem saved = tripItemRepository.save(item);
         return toItemResponse(saved);
     }
 
-    public TripItemResponse updateItem(String email, Long tripId, Long tripDayId, Long itemId, TripItemRequest request) {
+    public TripItemResponse updateItem(String email, Long tripId, Integer dayNumber, Integer itemNo, TripItemRequest request) {
         Trip trip = getOwnedTrip(email, tripId);
-        TripDay day = getDayInTrip(trip, tripDayId);
-        TripItem item = getItemInDay(day, itemId);
+        TripDay day = getDayInTrip(trip, dayNumber);
+        TripItem item = getItemInDay(day, itemNo);
         Place place = resolvePlace(request.placeId());
 
         item.updateDetails(place, request.itemType(), request.visitOrder(), request.startTime(), request.memo());
         return toItemResponse(item);
     }
 
-    public void deleteItem(String email, Long tripId, Long tripDayId, Long itemId) {
+    public void deleteItem(String email, Long tripId, Integer dayNumber, Integer itemNo) {
         Trip trip = getOwnedTrip(email, tripId);
-        TripDay day = getDayInTrip(trip, tripDayId);
-        TripItem item = getItemInDay(day, itemId);
+        TripDay day = getDayInTrip(trip, dayNumber);
+        TripItem item = getItemInDay(day, itemNo);
         tripItemRepository.delete(item);
     }
 
     @Transactional(readOnly = true)
-    public List<TripItemResponse> getDayItems(String email, Long tripId, Long tripDayId) {
+    public List<TripItemResponse> getDayItems(String email, Long tripId, Integer dayNumber) {
         Trip trip = getOwnedTrip(email, tripId);
-        TripDay day = getDayInTrip(trip, tripDayId);
-        return tripItemRepository.findByTripDay_TripDayIdOrderByVisitOrderAsc(day.getTripDayId()).stream()
+        TripDay day = getDayInTrip(trip, dayNumber);
+        return tripItemRepository.findDayItems(day.getId().tripId(), day.getDayNumber()).stream()
                 .map(this::toItemResponse)
                 .toList();
     }
@@ -307,24 +312,15 @@ public class TripService {
         return trip;
     }
 
-    private TripDay getDayInTrip(Trip trip, Long tripDayId) {
-        TripDay day = tripDayRepository.findById(tripDayId)
+    // 복합키(여행 번호 + 일차)로 바로 찾으므로, 다른 사람 여행의 일차는 애초에 찾아지지 않는다
+    private TripDay getDayInTrip(Trip trip, Integer dayNumber) {
+        return tripDayRepository.findById(new TripDayId(trip.getTripId(), dayNumber))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "일정을 찾을 수 없습니다."));
-
-        if (!day.getTrip().getTripId().equals(trip.getTripId())) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "일정을 찾을 수 없습니다.");
-        }
-        return day;
     }
 
-    private TripItem getItemInDay(TripDay day, Long itemId) {
-        TripItem item = tripItemRepository.findById(itemId)
+    private TripItem getItemInDay(TripDay day, Integer itemNo) {
+        return tripItemRepository.findById(new TripItemId(day.getId().tripId(), day.getDayNumber(), itemNo))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "일정 항목을 찾을 수 없습니다."));
-
-        if (!item.getTripDay().getTripDayId().equals(day.getTripDayId())) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "일정 항목을 찾을 수 없습니다.");
-        }
-        return item;
     }
 
     private Place resolvePlace(Long placeId) {
@@ -417,9 +413,9 @@ public class TripService {
     }
 
     private void deleteDaysAndItems(Trip trip) {
-        List<TripDay> days = tripDayRepository.findByTrip_TripIdOrderByDayNumberAsc(trip.getTripId());
+        List<TripDay> days = tripDayRepository.findAllOfTrip(trip.getTripId());
         for (TripDay day : days) {
-            tripItemRepository.deleteAll(tripItemRepository.findByTripDay_TripDayIdOrderByVisitOrderAsc(day.getTripDayId()));
+            tripItemRepository.deleteAll(tripItemRepository.findDayItems(day.getId().tripId(), day.getDayNumber()));
         }
         tripDayRepository.deleteAll(days);
     }
@@ -438,12 +434,11 @@ public class TripService {
     }
 
     private TripDetailResponse toDetail(Trip trip) {
-        List<TripDayResponse> days = tripDayRepository.findByTrip_TripIdOrderByDayNumberAsc(trip.getTripId()).stream()
+        List<TripDayResponse> days = tripDayRepository.findAllOfTrip(trip.getTripId()).stream()
                 .map(day -> new TripDayResponse(
-                        day.getTripDayId(),
                         day.getDayNumber(),
                         day.getDate(),
-                        tripItemRepository.findByTripDay_TripDayIdOrderByVisitOrderAsc(day.getTripDayId()).stream()
+                        tripItemRepository.findDayItems(day.getId().tripId(), day.getDayNumber()).stream()
                                 .map(this::toItemResponse)
                                 .toList()
                 ))
@@ -465,7 +460,7 @@ public class TripService {
     private TripItemResponse toItemResponse(TripItem item) {
         Place place = item.getPlace();
         return new TripItemResponse(
-                item.getTripItemId(),
+                item.getItemNo(),
                 place != null ? place.getPlaceId() : null,
                 place != null ? place.getContentId() : null,
                 place != null ? place.getName() : null,

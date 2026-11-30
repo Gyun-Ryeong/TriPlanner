@@ -3,9 +3,7 @@ package com.triplanner.backend.domain;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -15,17 +13,14 @@ import java.time.LocalDate;
 @Table(name = "festival_schedule")
 public class FestivalSchedule {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "schedule_id")
-    private Long scheduleId;
+    // 복합키 (festival_id, year)
+    @EmbeddedId
+    private FestivalScheduleId id;
 
+    // festival_id 는 복합키 안에 들어 있으므로 여기서는 읽기만 한다
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "festival_id", nullable = false)
+    @JoinColumn(name = "festival_id", nullable = false, insertable = false, updatable = false)
     private Festival festival;
-
-    @Column(name = "year")
-    private Integer year;
 
     @Column(name = "start_date")
     private LocalDate startDate;
@@ -37,8 +32,8 @@ public class FestivalSchedule {
     }
 
     public FestivalSchedule(Festival festival, Integer year, LocalDate startDate, LocalDate endDate) {
+        this.id = new FestivalScheduleId(festival.getFestivalId(), year);
         this.festival = festival;
-        this.year = year;
         this.startDate = startDate;
         this.endDate = endDate;
     }

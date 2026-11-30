@@ -1,11 +1,9 @@
 package com.triplanner.backend.domain;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -15,17 +13,14 @@ import java.time.LocalDate;
 @Table(name = "trip_day")
 public class TripDay {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "trip_day_id")
-    private Long tripDayId;
+    // 복합키 (trip_id, day_number)
+    @EmbeddedId
+    private TripDayId id;
 
+    // trip_id 는 복합키 안에 들어 있으므로 여기서는 읽기만 한다
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "trip_id", nullable = false)
+    @JoinColumn(name = "trip_id", nullable = false, insertable = false, updatable = false)
     private Trip trip;
-
-    @Column(name = "day_number")
-    private Integer dayNumber;
 
     @Column(name = "date")
     private LocalDate date;
@@ -34,13 +29,13 @@ public class TripDay {
     }
 
     public TripDay(Trip trip, Integer dayNumber, LocalDate date) {
+        this.id = new TripDayId(trip.getTripId(), dayNumber);
         this.trip = trip;
-        this.dayNumber = dayNumber;
         this.date = date;
     }
 
-    public Long getTripDayId() {
-        return tripDayId;
+    public TripDayId getId() {
+        return id;
     }
 
     public Trip getTrip() {
@@ -48,7 +43,7 @@ public class TripDay {
     }
 
     public Integer getDayNumber() {
-        return dayNumber;
+        return id.dayNumber();
     }
 
     public LocalDate getDate() {

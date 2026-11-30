@@ -8,6 +8,7 @@ services:
       - "80:80"
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./logs:/var/log/triplanner   # 접속 기록. 3개월 뒤 삭제는 logrotate-triplanner 를 서버에 설치해야 동작한다
     depends_on:
       - backend
     restart: unless-stopped

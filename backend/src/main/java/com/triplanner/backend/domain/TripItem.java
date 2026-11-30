@@ -1,12 +1,11 @@
 package com.triplanner.backend.domain;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinColumns;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalTime;
@@ -15,13 +14,16 @@ import java.time.LocalTime;
 @Table(name = "trip_item")
 public class TripItem {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "trip_item_id")
-    private Long tripItemId;
+    // 복합키 (trip_id, day_number, item_no)
+    @EmbeddedId
+    private TripItemId id;
 
+    // (trip_id, day_number) 는 복합키 안에 들어 있으므로 여기서는 읽기만 한다
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "trip_day_id", nullable = false)
+    @JoinColumns({
+            @JoinColumn(name = "trip_id", referencedColumnName = "trip_id", nullable = false, insertable = false, updatable = false),
+            @JoinColumn(name = "day_number", referencedColumnName = "day_number", nullable = false, insertable = false, updatable = false)
+    })
     private TripDay tripDay;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -45,12 +47,14 @@ public class TripItem {
 
     public TripItem(
             TripDay tripDay,
+            Integer itemNo,
             Place place,
             String itemType,
             Integer visitOrder,
             LocalTime startTime,
             String memo
     ) {
+        this.id = new TripItemId(tripDay.getId().tripId(), tripDay.getId().dayNumber(), itemNo);
         this.tripDay = tripDay;
         this.place = place;
         this.itemType = itemType;
@@ -59,8 +63,12 @@ public class TripItem {
         this.memo = memo;
     }
 
-    public Long getTripItemId() {
-        return tripItemId;
+    public TripItemId getId() {
+        return id;
+    }
+
+    public Integer getItemNo() {
+        return id.itemNo();
     }
 
     public TripDay getTripDay() {

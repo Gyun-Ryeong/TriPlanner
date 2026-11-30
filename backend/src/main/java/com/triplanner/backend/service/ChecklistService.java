@@ -2,6 +2,7 @@ package com.triplanner.backend.service;
 
 import com.triplanner.backend.domain.Trip;
 import com.triplanner.backend.domain.TripChecklistItem;
+import com.triplanner.backend.domain.TripChecklistItemId;
 import com.triplanner.backend.domain.User;
 import com.triplanner.backend.dto.ChecklistItemRequest;
 import com.triplanner.backend.dto.ChecklistItemResponse;
@@ -54,7 +55,7 @@ public class ChecklistService {
             // 여행을 늦게 만든 사용자에게 만들자마자 '기한 지남'이 뜨지 않도록, 처음부터 기한이 지난 기본 항목은 만들지 않는다
             List<Draft> drafts = defaultItems(trip.getRegion(), trip.getStartDate(), trip.getEndDate());
             for (Draft draft : withoutAlreadyPastDue(drafts, trip.getStartDate(), LocalDate.now(KST))) {
-                checklistRepository.save(new TripChecklistItem(trip, draft.content(), draft.category(), draft.dueOffsetDays(), order++));
+                checklistRepository.save(new TripChecklistItem(trip, order + 1, draft.content(), draft.category(), draft.dueOffsetDays(), order++));
             }
             trip.markChecklistInitialized();
         }
@@ -68,34 +69,35 @@ public class ChecklistService {
         if (current.size() >= MAX_ITEMS_PER_TRIP) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "체크리스트는 여행당 " + MAX_ITEMS_PER_TRIP + "개까지 만들 수 있어요.");
         }
-        int nextOrder = checklistRepository.findByTrip_TripIdOrderByDueOffsetDaysDescSortOrderAscItemIdAsc(tripId).stream()
+        int nextOrder = checklistRepository.findAllOfTrip(tripId).stream()
                 .mapToInt(TripChecklistItem::getSortOrder).max().orElse(-1) + 1;
+        int itemNo = checklistRepository.nextItemNo(tripId);
         TripChecklistItem saved = checklistRepository.save(
-                new TripChecklistItem(trip, request.content().trim(), CUSTOM, request.dueOffsetDays(), nextOrder));
+                new TripChecklistItem(trip, itemNo, request.content().trim(), CUSTOM, request.dueOffsetDays(), nextOrder));
         return toResponse(trip, saved);
     }
 
-    public ChecklistItemResponse setChecked(String email, Long tripId, Long itemId, boolean checked) {
+    public ChecklistItemResponse setChecked(String email, Long tripId, Integer itemNo, boolean checked) {
         Trip trip = getOwnedTrip(email, tripId);
-        TripChecklistItem item = getItemInTrip(trip, itemId);
+        TripChecklistItem item = getItemInTrip(trip, itemNo);
         item.setChecked(checked);
         return toResponse(trip, item);
     }
 
-    public void deleteItem(String email, Long tripId, Long itemId) {
+    public void deleteItem(String email, Long tripId, Integer itemNo) {
         Trip trip = getOwnedTrip(email, tripId);
-        checklistRepository.delete(getItemInTrip(trip, itemId));
+        checklistRepository.delete(getItemInTrip(trip, itemNo));
     }
 
     private List<ChecklistItemResponse> list(Trip trip) {
-        return checklistRepository.findByTrip_TripIdOrderByDueOffsetDaysDescSortOrderAscItemIdAsc(trip.getTripId()).stream()
+        return checklistRepository.findAllOfTrip(trip.getTripId()).stream()
                 .map(item -> toResponse(trip, item))
                 .toList();
     }
 
     private ChecklistItemResponse toResponse(Trip trip, TripChecklistItem item) {
         return new ChecklistItemResponse(
-                item.getItemId(),
+                item.getItemNo(),
                 item.getContent(),
                 item.getCategory(),
                 item.getDueOffsetDays(),
@@ -115,13 +117,10 @@ public class ChecklistService {
         return trip;
     }
 
-    private TripChecklistItem getItemInTrip(Trip trip, Long itemId) {
-        TripChecklistItem item = checklistRepository.findById(itemId)
+    // 복합키(여행 번호 + 항목 번호)로 바로 찾으므로, 다른 사람 여행의 항목은 애초에 찾아지지 않는다
+    private TripChecklistItem getItemInTrip(Trip trip, Integer itemNo) {
+        return checklistRepository.findById(new TripChecklistItemId(trip.getTripId(), itemNo))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "체크리스트 항목을 찾을 수 없습니다."));
-        if (!item.getTrip().getTripId().equals(trip.getTripId())) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "체크리스트 항목을 찾을 수 없습니다.");
-        }
-        return item;
     }
 
     record Draft(String content, String category, int dueOffsetDays) {

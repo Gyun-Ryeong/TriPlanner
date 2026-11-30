@@ -3,9 +3,7 @@ package com.triplanner.backend.domain;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -15,13 +13,13 @@ import java.time.LocalDateTime;
 @Table(name = "trip_checklist_item")
 public class TripChecklistItem {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "item_id")
-    private Long itemId;
+    // 복합키 (trip_id, item_no)
+    @EmbeddedId
+    private TripChecklistItemId id;
 
+    // trip_id 는 복합키 안에 들어 있으므로 여기서는 읽기만 한다
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "trip_id", nullable = false)
+    @JoinColumn(name = "trip_id", nullable = false, insertable = false, updatable = false)
     private Trip trip;
 
     @Column(name = "content", nullable = false, length = 100)
@@ -47,7 +45,8 @@ public class TripChecklistItem {
     protected TripChecklistItem() {
     }
 
-    public TripChecklistItem(Trip trip, String content, String category, int dueOffsetDays, int sortOrder) {
+    public TripChecklistItem(Trip trip, int itemNo, String content, String category, int dueOffsetDays, int sortOrder) {
+        this.id = new TripChecklistItemId(trip.getTripId(), itemNo);
         this.trip = trip;
         this.content = content;
         this.category = category;
@@ -56,8 +55,8 @@ public class TripChecklistItem {
         this.createdAt = LocalDateTime.now();
     }
 
-    public Long getItemId() {
-        return itemId;
+    public Integer getItemNo() {
+        return id.itemNo();
     }
 
     public Trip getTrip() {

@@ -68,8 +68,14 @@ public class ProfileController {
         return ResponseEntity.noContent().build();
     }
 
-    // 회원 탈퇴: 비밀번호와 확인 문구('회원탈퇴')가 맞아야 한다.
-    // (네이버 가입 회원은 비밀번호를 알 수 없어 지금은 탈퇴할 수 없다 - 소셜 로그인 구현 때 다시 정한다)
+    // 네이버 가입 회원의 탈퇴 인증번호를 계정 이메일로 보낸다
+    @PostMapping("/withdrawal/code")
+    public ResponseEntity<Void> sendWithdrawalCode(Authentication authentication) {
+        withdrawalService.sendCode(authentication.getName());
+        return ResponseEntity.noContent().build();
+    }
+
+    // 회원 탈퇴: 확인 문구('회원탈퇴')와, 이메일 가입 회원은 비밀번호, 네이버 가입 회원은 이메일 인증번호가 맞아야 한다.
     @PostMapping("/withdrawal")
     public ResponseEntity<Void> withdraw(
             Authentication authentication,
