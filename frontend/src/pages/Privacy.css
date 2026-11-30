@@ -1,0 +1,67 @@
+.privacy {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.privacy__section {
+  margin-top: 32px;
+}
+
+.privacy__title {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.privacy__text,
+.privacy__list {
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.privacy__text {
+  margin: 0 0 10px;
+}
+
+.privacy__list {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+
+.privacy__link {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+/* 좁은 화면에서는 표만 옆으로 밀어 본다 */
+.privacy__table-wrap {
+  margin: 0 0 12px;
+  overflow-x: auto;
+}
+
+.privacy__table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.privacy__table th,
+.privacy__table td {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+  /* 표 안의 \n 은 줄바꿈으로 보여준다 */
+  white-space: pre-line;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.privacy__table th {
+  background: var(--color-bg);
+  font-weight: 600;
+}

@@ -118,6 +118,20 @@
   text-align: right;
 }
 
+/* 처리방침 링크는 다른 푸터 글자보다 눈에 띄게 굵게 둔다 */
+.app-footer__privacy {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text);
+  white-space: nowrap;
+  justify-self: center;
+}
+
+.app-footer__privacy:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* 시연용 숨김 버튼: 겉보기에는 일반 글자와 똑같고, 마우스를 올려도 달라지지 않는다 */
 .demo-alert-toggle {
   margin: 0;
@@ -166,5 +180,8 @@
   .app-footer__team,
   .app-footer__copyright {
     text-align: left;
+  }
+  .app-footer__privacy {
+    justify-self: start;
   }
 }

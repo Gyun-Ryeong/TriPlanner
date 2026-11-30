@@ -8,6 +8,7 @@ import TripDeleteButton from '../components/TripDeleteButton.jsx'
 import TripShareButton from '../components/TripShareButton.jsx'
 import { useTripPhoto } from '../lib/regionPhotos.js'
 import { placeLabel } from '../lib/tripPlace.js'
+import Loading, { Busy } from '../components/Loading.jsx'
 import './TripStats.css'
 
 // 여행지 사진. 서버에서 받은 관광지 사진이면 출처(한국관광공사)를 사진 위에 작게 표시한다
@@ -110,21 +111,21 @@ export default function TripStats() {
           <span className="trip-stats__stat-icon trip-stats__stat-icon--blue"><PlaneIcon size={22} /></span>
           <div>
             <p className="card-label">총 여행 횟수</p>
-            <p className="trip-stats__summary-main">{loading ? '-' : trips.length}<span>회</span></p>
+            <p className="trip-stats__summary-main">{loading ? <Busy busy text="">-</Busy> : trips.length}<span>회</span></p>
           </div>
         </div>
         <div className="card trip-stats__stat">
           <span className="trip-stats__stat-icon trip-stats__stat-icon--green"><PinIcon size={22} /></span>
           <div>
             <p className="card-label">방문한 지역</p>
-            <p className="trip-stats__summary-main">{loading ? '-' : regionCount}<span>곳</span></p>
+            <p className="trip-stats__summary-main">{loading ? <Busy busy text="">-</Busy> : regionCount}<span>곳</span></p>
           </div>
         </div>
         <div className="card trip-stats__stat">
           <span className="trip-stats__stat-icon trip-stats__stat-icon--orange"><CalendarIcon size={22} /></span>
           <div>
             <p className="card-label">누적 여행 일수</p>
-            <p className="trip-stats__summary-main">{loading ? '-' : totalDays}<span>일</span></p>
+            <p className="trip-stats__summary-main">{loading ? <Busy busy text="">-</Busy> : totalDays}<span>일</span></p>
           </div>
         </div>
       </div>
@@ -170,7 +171,7 @@ export default function TripStats() {
           </div>
         </div>
 
-        {loading && <p className="trip-stats__place-desc">불러오는 중...</p>}
+        {loading && <Loading />}
 
         {!loading && view === 'calendar' && <TripCalendar trips={trips} />}
 

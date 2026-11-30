@@ -4,6 +4,7 @@ import AuthLayout from '../components/AuthLayout.jsx'
 import { login } from '../api/auth.js'
 import { saveAuth } from '../api/authStorage.js'
 import { API_BASE_URL } from '../api/client.js'
+import { Busy } from '../components/Loading.jsx'
 import './auth-form.css'
 
 const SOCIAL_PREVIEW = [
@@ -120,7 +121,7 @@ export default function Login() {
           {error && <p className="auth-error">{error}</p>}
 
           <button type="submit" className="auth-submit" disabled={submitting}>
-            {submitting ? '로그인 중...' : '로그인'}
+            <Busy busy={submitting} text="로그인 중...">로그인</Busy>
           </button>
         </form>
 

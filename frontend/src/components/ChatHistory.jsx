@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import ConfirmModal from './ConfirmModal.jsx'
 import { PencilIcon } from './Icons.jsx'
 import Toast from './Toast.jsx'
 import {
@@ -6,6 +7,7 @@ import {
   MAX_PINNED,
   TITLE_MAX_LENGTH,
   deleteConversation,
+  expiresAt,
   newConversation,
   renameConversation,
   selectConversation,
@@ -16,7 +18,9 @@ import './ChatHistory.css'
 
 function expiryLabel(conversation, now) {
   if (conversation.pinned) return '고정됨'
-  const remainingMinutes = Math.max(1, Math.ceil((conversation.createdAt + CHAT_TTL_MS - now) / 60000))
+  // now 는 1분마다 갱신돼서, 방금 고정을 푼 대화가 24시간보다 길게 보이지 않게 자른다
+  const remainingMs = Math.min(CHAT_TTL_MS, expiresAt(conversation) - now)
+  const remainingMinutes = Math.max(1, Math.ceil(remainingMs / 60000))
   if (remainingMinutes >= 60) return `${Math.ceil(remainingMinutes / 60)}시간 뒤 사라져요`
   return `${remainingMinutes}분 뒤 사라져요`
 }
@@ -31,6 +35,7 @@ export default function ChatHistory({ onPick, showNewButton = false }) {
   const clearToast = useCallback(() => setToast(null), [])
   const [editingId, setEditingId] = useState(null)
   const [draft, setDraft] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState(null)
   const renameDoneRef = useRef(true)
 
   // 남은 시간 표시가 흐르도록 1분마다 다시 그린다
@@ -72,8 +77,12 @@ export default function ChatHistory({ onPick, showNewButton = false }) {
       setToast({ id: Date.now(), text: '고정된 대화예요. 📌 고정을 먼저 해제한 뒤 삭제해 주세요.', kind: 'warn' })
       return
     }
-    if (!window.confirm('이 대화를 정말 삭제할까요? 삭제한 대화는 되돌릴 수 없어요.')) return
-    deleteConversation(conversation.id)
+    setDeleteTarget(conversation)
+  }
+
+  function confirmDelete() {
+    deleteConversation(deleteTarget.id)
+    setDeleteTarget(null)
   }
 
   function handleNew() {
@@ -163,9 +172,19 @@ export default function ChatHistory({ onPick, showNewButton = false }) {
       {notice && <p className="chat-history__notice chat-history__notice--error">{notice}</p>}
       <p className="chat-history__notice">
         고정하지 않은 대화는 만든 지 24시간 뒤에 사라져요. 중요한 대화는 📌로 고정하세요 (최대 {MAX_PINNED}개).
-        고정을 풀면 24시간이 지난 대화는 바로 사라져요. 필요 없는 대화는 ✕로 바로 지울 수 있어요. 대화는 이 브라우저에만 저장돼요.
+        고정을 풀면 그때부터 24시간 뒤에 사라져요. 필요 없는 대화는 ✕로 바로 지울 수 있어요. 대화는 이 브라우저에만 저장돼요.
       </p>
       <Toast message={toast} onClose={clearToast} duration={3000} />
+      {deleteTarget && (
+        <ConfirmModal
+          title="대화를 삭제할까요?"
+          message={`'${deleteTarget.title}' 대화를 삭제해요.\n삭제한 대화는 되돌릴 수 없어요.`}
+          confirmLabel="삭제"
+          danger
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleteTarget(null)}
+        />
+      )}
     </div>
   )
 }

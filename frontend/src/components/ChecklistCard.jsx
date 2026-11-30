@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getChecklist, setChecklistItemChecked } from '../api/trips.js'
 import { dueBadge, formatDueDate, relevantItems } from '../lib/checklist.js'
 import { ClipboardIcon } from './Icons.jsx'
+import Loading, { Busy } from './Loading.jsx'
 import './ChecklistCard.css'
 
 const VISIBLE_ITEMS = 4
@@ -33,11 +34,11 @@ export default function ChecklistCard({ trip, loading = false }) {
   }, [trip?.tripId])
 
   async function toggle(item) {
-    setBusyId(item.itemId)
+    setBusyId(item.itemNo)
     setError('')
     try {
-      const updated = await setChecklistItemChecked(trip.tripId, item.itemId, !item.checked)
-      setItems((prev) => prev.map((p) => (p.itemId === updated.itemId ? updated : p)))
+      const updated = await setChecklistItemChecked(trip.tripId, item.itemNo, !item.checked)
+      setItems((prev) => prev.map((p) => (p.itemNo === updated.itemNo ? updated : p)))
     } catch (err) {
       setError(err.message ?? '저장하지 못했습니다.')
     } finally {
@@ -51,7 +52,7 @@ export default function ChecklistCard({ trip, loading = false }) {
         <div className="card-head">
           <h2 className="card-title">출발 전 체크리스트</h2>
         </div>
-        <p className="checklist-card__empty">불러오는 중...</p>
+        <Loading />
       </div>
     )
   }
@@ -87,7 +88,7 @@ export default function ChecklistCard({ trip, loading = false }) {
         </Link>
       </div>
       <p className="checklist-card__trip">{trip.title}</p>
-      {items === null && !error && <p className="checklist-card__empty">불러오는 중...</p>}
+      {items === null && !error && <Loading />}
       {error && <p className="checklist-card__error">{error}</p>}
 
       {items !== null && (
@@ -114,15 +115,16 @@ export default function ChecklistCard({ trip, loading = false }) {
           ) : (
             <ul className="checklist-card__list">
               {nextItems.map((item) => (
-                <li key={item.itemId}>
+                <li key={item.itemNo}>
                   <label className="checklist-card__item">
                     <input
                       type="checkbox"
                       checked={item.checked}
-                      disabled={busyId === item.itemId}
+                      disabled={busyId === item.itemNo}
                       onChange={() => toggle(item)}
                     />
                     <span className="checklist-card__text">{item.content}</span>
+                    <Busy busy={busyId === item.itemNo} text="" />
                     <span className="checklist-card__due" title={`${formatDueDate(item.dueDate)}까지`}>
                       {dueBadge(item.dueOffsetDays)}
                     </span>

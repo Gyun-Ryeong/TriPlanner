@@ -8,6 +8,7 @@ import { TripAlertBlock, upcomingAlertsMessage } from '../components/TripAlertLi
 import { useTripAlerts } from '../lib/tripAlertsContext.js'
 import { pickUpcomingTrip } from '../lib/upcomingTrip.js'
 import { placeLabel } from '../lib/tripPlace.js'
+import Loading, { Busy } from '../components/Loading.jsx'
 import './MyTrips.css'
 
 function formatDate(dateString) {
@@ -97,11 +98,11 @@ export default function MyTrips() {
           <div className="mytrips__stat-tiles">
             <div className="mytrips__stat-tile">
               <p className="mytrips__stat-label">다녀온 여행</p>
-              <p className="mytrips__stats-main">{loading ? '-' : pastCount}<span>번</span></p>
+              <p className="mytrips__stats-main">{loading ? <Busy busy text="">-</Busy> : pastCount}<span>번</span></p>
             </div>
             <div className="mytrips__stat-tile">
               <p className="mytrips__stat-label">방문 지역</p>
-              <p className="mytrips__stats-main">{loading ? '-' : regionCount}<span>곳</span></p>
+              <p className="mytrips__stats-main">{loading ? <Busy busy text="">-</Busy> : regionCount}<span>곳</span></p>
             </div>
           </div>
         </Link>
@@ -113,7 +114,7 @@ export default function MyTrips() {
           {!loading && upcomingTrip && <Link to="/alerts" className="card-link">알림 전체 보기 →</Link>}
         </div>
         {loading ? (
-          <p className="mytrips__meta">불러오는 중...</p>
+          <Loading />
         ) : upcomingTrip ? (
           <div className="mytrips__risk-body">
             <p className="mytrips__risk-title">{upcomingTrip.title}</p>

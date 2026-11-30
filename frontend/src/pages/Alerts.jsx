@@ -10,6 +10,7 @@ import { PrepAlertsSection, TripAlertsOverview } from '../components/TripAlertLi
 import TripNewsCards from '../components/TripNewsCards.jsx'
 import { useTripAlerts } from '../lib/tripAlertsContext.js'
 import { myRegionsOf, summarizeRegion, upcomingTripsOf, warningsForRegion } from '../lib/weatherSummary.js'
+import Loading from '../components/Loading.jsx'
 import './Alerts.css'
 
 function formatMeasuredAt(value) {
@@ -163,8 +164,8 @@ export default function Alerts() {
   const noMyRegion = !myPartLoading && !error && myRegions.length === 0
   const allVisible = showAll || noMyRegion
 
-  const airMessage = airLoading ? '불러오는 중...' : airError || '정보 없음'
-  const warningsMessage = warningsLoading ? '불러오는 중...' : warningsError || '정보 없음'
+  const airMessage = airLoading ? <Loading compact /> : airError || '정보 없음'
+  const warningsMessage = warningsLoading ? <Loading compact /> : warningsError || '정보 없음'
 
   return (
     <div className="alerts">
@@ -192,7 +193,7 @@ export default function Alerts() {
           </button>
         )}
       </div>
-      {myPartLoading && !error && <p className="alerts__meta">불러오는 중...</p>}
+      {myPartLoading && !error && <Loading />}
       {error && <p className="alerts__meta">{error}</p>}
       {!myPartLoading && !error && myRegions.length > 0 && (
         <div className="alerts__weather-grid alerts__weather-grid--equal">
@@ -226,7 +227,7 @@ export default function Alerts() {
         <div id="alerts-all-regions" className="alerts__all">
           {/* 현재 발효 중인 기상특보 (전국) */}
           <div className="alerts__banners">
-            {warningsLoading && <p className="alerts__meta">기상특보를 불러오는 중...</p>}
+            {warningsLoading && <Loading text="기상특보를 불러오는 중..." />}
             {warningsError && <p className="alerts__meta">{warningsError}</p>}
 
             {!warningsLoading && !warningsError && warnings.warnings.length === 0 && (
@@ -281,7 +282,7 @@ export default function Alerts() {
               )}
             </div>
 
-            {airLoading && <p className="alerts__meta">불러오는 중...</p>}
+            {airLoading && <Loading />}
             {airError && <p className="alerts__meta">{airError}</p>}
 
             {!airLoading && !airError && airQuality.length > 0 && (

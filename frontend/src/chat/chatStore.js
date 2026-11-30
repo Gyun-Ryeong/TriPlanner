@@ -6,6 +6,7 @@ import { toSavablePlans } from './planExport.js'
 
 // 챗봇 페이지와 플로팅 위젯이 같은 대화 목록을 보도록 대화 상태를 한 곳에서 관리한다.
 // 대화는 이 브라우저(localStorage)에 계정별로 저장하고, 고정(핀)하지 않은 대화는 만든 지 24시간 뒤에 지운다.
+// 고정했다가 푼 대화는 고정을 푼 때부터 다시 24시간을 센다.
 const STORAGE_PREFIX = 'triplanner_chats_'
 
 export const CHAT_TTL_MS = 24 * 60 * 60 * 1000
@@ -70,8 +71,17 @@ function findConversation(id) {
   return data.conversations.find((conversation) => conversation.id === id) ?? null
 }
 
+// 24시간을 세기 시작한 때: 고정을 푼 적이 있으면 마지막으로 푼 때, 없으면 만든 때
+function countStartedAt(conversation) {
+  return conversation.unpinnedAt ?? conversation.createdAt
+}
+
+export function expiresAt(conversation) {
+  return countStartedAt(conversation) + CHAT_TTL_MS
+}
+
 function isExpired(conversation, now) {
-  return !conversation.pinned && now - conversation.createdAt >= CHAT_TTL_MS
+  return !conversation.pinned && now >= expiresAt(conversation)
 }
 
 // 서버(RAG)에 남은 대화 기억도 함께 정리한다
@@ -223,9 +233,9 @@ function dropIfUnused(id) {
 function createConversation() {
   dropIfUnused(data.activeId)
 
-  // 10개를 넘기지 않도록 고정하지 않은 가장 오래된 대화부터 지운다 (고정은 최대 5개라 지울 대화가 항상 있다)
+  // 10개를 넘기지 않도록 고정하지 않은 대화 중 곧 사라질 것부터 지운다 (고정은 최대 5개라 지울 대화가 항상 있다)
   while (data.conversations.length >= MAX_CHATS) {
-    const oldest = data.conversations.filter((c) => !c.pinned).sort((a, b) => a.createdAt - b.createdAt)[0]
+    const oldest = data.conversations.filter((c) => !c.pinned).sort((a, b) => countStartedAt(a) - countStartedAt(b))[0]
     if (!oldest) break
     data = { ...data, conversations: data.conversations.filter((c) => c !== oldest) }
     discard([oldest])
@@ -284,12 +294,12 @@ export function renameConversation(id, title) {
   return 'renamed'
 }
 
-// 'pinned' | 'unpinned' | 'limit'(고정 개수 초과) | 'missing'. 고정을 풀었을 때 24시간이 지난 대화는 바로 지워진다
+// 'pinned' | 'unpinned' | 'limit'(고정 개수 초과) | 'missing'. 고정을 풀면 그때부터 다시 24시간을 센다
 export function togglePin(id) {
   const conversation = findConversation(id)
   if (!conversation) return 'missing'
   if (!conversation.pinned && state.pinnedCount >= MAX_PINNED) return 'limit'
-  patchConversation(id, (c) => ({ ...c, pinned: !c.pinned }))
+  patchConversation(id, (c) => (c.pinned ? { ...c, pinned: false, unpinnedAt: Date.now() } : { ...c, pinned: true }))
   commit()
   return conversation.pinned ? 'unpinned' : 'pinned'
 }
@@ -306,6 +316,20 @@ export function deleteConversation(id) {
   discard([conversation])
   commit()
   return 'deleted'
+}
+
+// 회원 탈퇴: 이 브라우저에 저장한 그 계정의 대화를 고정한 것까지 모두 지운다.
+// 탈퇴한 계정은 서버가 요청을 받지 않으므로 서버(RAG)의 대화 기억은 만료되도록 둔다.
+// 곧 로그인 화면으로 넘어가므로 listener 는 부르지 않는다 (챗봇 창이 열려 있으면 새 대화를 만들어 다시 저장한다)
+export function removeChatsOfUser(userId) {
+  if (data.userId === userId) {
+    pendingControllers.forEach((controller) => controller.abort())
+    pendingControllers.clear()
+    pendingSince.clear()
+    data = emptyData(null)
+    state = buildState()
+  }
+  localStorage.removeItem(storageKey(userId))
 }
 
 // 답변에 담긴 일정을 '내 여행'으로 저장하고 저장된 여행 정보를 돌려준다

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { disableTripSharing, enableTripSharing } from '../api/shared.js'
+import { Busy } from './Loading.jsx'
 import './TripShareButton.css'
 
 function shareUrl(shareCode) {
@@ -123,7 +124,7 @@ export default function TripShareButton({ tripId, initialShareCode, compact = fa
                 체크리스트와 알림은 보이지 않아요.
               </p>
               <button type="button" className="trip-share__stop" disabled={busy} onClick={handleStop}>
-                공유 중지
+                <Busy busy={busy} text="중지하는 중…">공유 중지</Busy>
               </button>
             </>
           ) : (
@@ -134,7 +135,7 @@ export default function TripShareButton({ tripId, initialShareCode, compact = fa
                 언제든 공유를 중지하면 링크가 바로 막혀요.
               </p>
               <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={handleCreate}>
-                {busy ? '만드는 중…' : '공유 링크 만들기'}
+                <Busy busy={busy} text="만드는 중…">공유 링크 만들기</Busy>
               </button>
             </>
           )}

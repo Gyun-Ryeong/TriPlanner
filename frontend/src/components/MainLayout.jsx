@@ -79,6 +79,7 @@ export default function MainLayout() {
               <span className="app-footer__logo">TriPlanner</span>
               <p className="app-footer__tagline">국내 여행의 모든 순간을 더 안전하고 자유롭게</p>
             </div>
+            <Link to="/privacy" className="app-footer__privacy">개인정보 처리방침</Link>
             <p className="app-footer__copyright">
               {auth ? <DemoAlertToggle /> : '©'} 2026 TriPlanner
             </p>

@@ -29,7 +29,11 @@ export default function AuthLayout({ children }) {
           </p>
         </div>
 
-        <span className="auth-layout__copyright">© 2026 TriPlanner</span>
+        <div className="auth-layout__legal">
+          {/* 입력하던 가입 정보가 사라지지 않도록 새 탭에서 연다 */}
+          <Link to="/privacy" target="_blank" className="auth-layout__privacy">개인정보 처리방침</Link>
+          <span className="auth-layout__copyright">© 2026 TriPlanner</span>
+        </div>
       </aside>
 
       <section className="auth-layout__main">{children}</section>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getTripNews } from '../api/trips.js'
+import Loading from './Loading.jsx'
 import './TripNewsCards.css'
 
 // 여행지 소식 카드 (여행 일정 화면·알림 탭). 두 칸으로 나눠 본다.
@@ -65,7 +66,7 @@ export default function TripNewsCards({ tripId, heading, limit = 6 }) {
         </div>
       )}
 
-      {state.loading && <p className="trip-news__note">여행지 소식을 모으고 있어요…</p>}
+      {state.loading && <Loading text="여행지 소식을 모으고 있어요…" />}
       {failed && <p className="trip-news__note">지금은 여행지 소식을 불러오지 못했어요. 잠시 뒤에 다시 확인해 주세요.</p>}
       {!state.loading && !failed && items.length === 0 && <p className="trip-news__note">{current.empty}</p>}
 

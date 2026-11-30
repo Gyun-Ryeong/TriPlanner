@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout.jsx'
 import { signup } from '../api/auth.js'
-import { CONSENT_ITEMS, CONSENT_NOTE, EMPTY_CONSENTS } from '../lib/consentTexts.js'
+import ConsentFields from '../components/ConsentFields.jsx'
+import { CONSENT_ITEMS, EMPTY_CONSENTS } from '../lib/consentTexts.js'
 import { formatPhone } from '../lib/phoneFormat.js'
+import { Busy } from '../components/Loading.jsx'
 import './auth-form.css'
 
 export default function Signup() {
@@ -16,14 +18,8 @@ export default function Signup() {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [consents, setConsents] = useState(EMPTY_CONSENTS)
-  const [openConsent, setOpenConsent] = useState(null)
 
   const requiredAgreed = CONSENT_ITEMS.every((item) => !item.required || consents[item.key])
-  const allChecked = CONSENT_ITEMS.every((item) => consents[item.key])
-
-  function handleToggleAll(e) {
-    setConsents(Object.fromEntries(CONSENT_ITEMS.map((item) => [item.key, e.target.checked])))
-  }
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -120,48 +116,12 @@ export default function Signup() {
             </div>
           </div>
 
-          <fieldset className="auth-consent">
-            <legend className="auth-consent__legend">약관 동의</legend>
-
-            <label className="auth-consent__all">
-              <input type="checkbox" checked={allChecked} onChange={handleToggleAll} />
-              <span>전체 동의 (선택 항목 포함)</span>
-            </label>
-
-            {CONSENT_ITEMS.map((item) => (
-              <div key={item.key} className="auth-consent__item">
-                <div className="auth-consent__row">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={consents[item.key]}
-                      onChange={(e) => setConsents((prev) => ({ ...prev, [item.key]: e.target.checked }))}
-                    />
-                    <span className={`auth-consent__tag ${item.required ? 'auth-consent__tag--required' : ''}`}>
-                      {item.required ? '필수' : '선택'}
-                    </span>
-                    <span>{item.label}</span>
-                  </label>
-                  <button
-                    type="button"
-                    className="auth-consent__view"
-                    aria-expanded={openConsent === item.key}
-                    onClick={() => setOpenConsent((prev) => (prev === item.key ? null : item.key))}
-                  >
-                    {openConsent === item.key ? '접기' : '보기'}
-                  </button>
-                </div>
-                {openConsent === item.key && <p className="auth-consent__text">{item.text}</p>}
-              </div>
-            ))}
-
-            <p className="auth-consent__note">{CONSENT_NOTE}</p>
-          </fieldset>
+          <ConsentFields consents={consents} onChange={setConsents} />
 
           {error && <p className="auth-error">{error}</p>}
 
           <button type="submit" className="auth-submit" disabled={submitting || !requiredAgreed}>
-            {submitting ? '가입 중...' : '회원가입'}
+            <Busy busy={submitting} text="가입 중...">회원가입</Busy>
           </button>
         </form>
 

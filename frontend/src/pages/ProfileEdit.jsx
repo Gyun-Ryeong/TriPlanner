@@ -4,20 +4,26 @@ import { clearAuth, getAuth, saveAuth } from '../api/authStorage.js'
 import {
   changePassword,
   getProfile,
+  requestWithdrawalCode,
   updateMarketingConsent,
   updateNotifications,
   updateProfile,
   withdraw,
 } from '../api/profile.js'
+import { removeChatsOfUser } from '../chat/chatStore.js'
 import Toast from '../components/Toast.jsx'
 import { WITHDRAWAL_RETENTION_DAYS } from '../lib/consentTexts.js'
 import { formatPhone } from '../lib/phoneFormat.js'
 import { TRIP_ALERTS_REFRESH_EVENT } from '../lib/tripAlertsContext.js'
+import Loading, { Busy } from '../components/Loading.jsx'
 import './ProfileEdit.css'
 
 const NICKNAME_MAX = 50
 // 탈퇴할 때 직접 입력하게 하는 확인 문구 (백엔드 WithdrawalService.CONFIRM_TEXT 와 같은 값)
 const WITHDRAW_CONFIRM_TEXT = '회원탈퇴'
+// 이메일 인증번호 자릿수와 다시 받기까지의 시간 (백엔드 WithdrawalCodeService 와 같은 값)
+const WITHDRAW_CODE_LENGTH = 6
+const WITHDRAW_CODE_RESEND_SECONDS = 60
 
 export default function ProfileEdit() {
   const navigate = useNavigate()
@@ -33,7 +39,9 @@ export default function ProfileEdit() {
   const [tripAlertsEnabled, setTripAlertsEnabled] = useState(true)
   const [scheduleAlertsEnabled, setScheduleAlertsEnabled] = useState(true)
   const [marketingConsent, setMarketingConsent] = useState(false)
-  const [notificationsSaving, setNotificationsSaving] = useState(false)
+  // 저장 중인 알림 설정 ('trip' | 'schedule' | 'marketing'), 없으면 null
+  const [savingToggle, setSavingToggle] = useState(null)
+  const notificationsSaving = savingToggle !== null
   const [notificationsMessage, setNotificationsMessage] = useState(null)
   const [toast, setToast] = useState(null)
   const clearToast = useCallback(() => setToast(null), [])
@@ -52,6 +60,21 @@ export default function ProfileEdit() {
   const [withdrawText, setWithdrawText] = useState('')
   const [withdrawing, setWithdrawing] = useState(false)
   const [withdrawMessage, setWithdrawMessage] = useState(null)
+  // 네이버 가입 회원은 비밀번호가 없어 탈퇴할 때 이메일 인증번호로 본인을 확인한다
+  const [isNaverAccount, setIsNaverAccount] = useState(false)
+  const [withdrawCode, setWithdrawCode] = useState('')
+  const [codeSending, setCodeSending] = useState(false)
+  const [codeSent, setCodeSent] = useState(false)
+  const [resendWait, setResendWait] = useState(0)
+
+  // 인증번호를 보낸 뒤 다시 받기까지 남은 시간(초)을 센다
+  useEffect(() => {
+    if (resendWait <= 0) return undefined
+    const timer = setTimeout(() => setResendWait((seconds) => seconds - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [resendWait])
+
+  const [profileLoading, setProfileLoading] = useState(true)
 
   useEffect(() => {
     let cancelled = false
@@ -65,8 +88,12 @@ export default function ProfileEdit() {
         setTripAlertsEnabled(profile.tripAlertsEnabled)
         setScheduleAlertsEnabled(profile.scheduleAlertsEnabled)
         setMarketingConsent(profile.marketingConsent)
+        setIsNaverAccount(profile.signupProvider === 'NAVER')
       })
       .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setProfileLoading(false)
+      })
     return () => {
       cancelled = true
     }
@@ -107,7 +134,7 @@ export default function ProfileEdit() {
   const handleToggleTripAlerts = async () => {
     if (notificationsLock.current) return
     notificationsLock.current = true
-    setNotificationsSaving(true)
+    setSavingToggle('trip')
     setNotificationsMessage(null)
     try {
       const profile = await updateNotifications({ tripAlertsEnabled: !tripAlertsEnabled })
@@ -122,14 +149,14 @@ export default function ProfileEdit() {
       setNotificationsMessage({ type: 'error', text: err.message })
     } finally {
       notificationsLock.current = false
-      setNotificationsSaving(false)
+      setSavingToggle(null)
     }
   }
 
   const handleToggleScheduleAlerts = async () => {
     if (notificationsLock.current) return
     notificationsLock.current = true
-    setNotificationsSaving(true)
+    setSavingToggle('schedule')
     setNotificationsMessage(null)
     try {
       const profile = await updateNotifications({ scheduleAlertsEnabled: !scheduleAlertsEnabled })
@@ -143,7 +170,7 @@ export default function ProfileEdit() {
       setNotificationsMessage({ type: 'error', text: err.message })
     } finally {
       notificationsLock.current = false
-      setNotificationsSaving(false)
+      setSavingToggle(null)
     }
   }
 
@@ -151,7 +178,7 @@ export default function ProfileEdit() {
   const handleToggleMarketing = async () => {
     if (notificationsLock.current) return
     notificationsLock.current = true
-    setNotificationsSaving(true)
+    setSavingToggle('marketing')
     setNotificationsMessage(null)
     try {
       const profile = await updateMarketingConsent({ marketingConsent: !marketingConsent })
@@ -167,7 +194,7 @@ export default function ProfileEdit() {
       setNotificationsMessage({ type: 'error', text: err.message })
     } finally {
       notificationsLock.current = false
-      setNotificationsSaving(false)
+      setSavingToggle(null)
     }
   }
 
@@ -200,15 +227,33 @@ export default function ProfileEdit() {
     }
   }
 
-  const canWithdraw = withdrawPassword !== '' && withdrawText.trim() === WITHDRAW_CONFIRM_TEXT
+  const identityEntered = isNaverAccount ? withdrawCode.length === WITHDRAW_CODE_LENGTH : withdrawPassword !== ''
+  const canWithdraw = identityEntered && withdrawText.trim() === WITHDRAW_CONFIRM_TEXT
 
   const closeWithdraw = useCallback(() => {
     if (withdrawing) return
     setWithdrawOpen(false)
     setWithdrawPassword('')
     setWithdrawText('')
+    setWithdrawCode('')
     setWithdrawMessage(null)
   }, [withdrawing])
+
+  const handleSendCode = async () => {
+    if (codeSending || resendWait > 0) return
+    setCodeSending(true)
+    setWithdrawMessage(null)
+    try {
+      await requestWithdrawalCode()
+      setCodeSent(true)
+      setWithdrawCode('')
+      setResendWait(WITHDRAW_CODE_RESEND_SECONDS)
+    } catch (err) {
+      setWithdrawMessage({ type: 'error', text: err.message })
+    } finally {
+      setCodeSending(false)
+    }
+  }
 
   // 탈퇴 확인 상자는 Esc 로도 닫는다
   useEffect(() => {
@@ -227,8 +272,10 @@ export default function ProfileEdit() {
     setWithdrawing(true)
     setWithdrawMessage(null)
     try {
-      await withdraw({ password: withdrawPassword, confirmText: withdrawText.trim() })
+      await withdraw({ password: withdrawPassword, confirmText: withdrawText.trim(), code: withdrawCode })
+      const userId = getAuth()?.userId
       clearAuth()
+      removeChatsOfUser(userId)
       navigate('/login', { replace: true, state: { withdrawn: true } })
     } catch (err) {
       setWithdrawMessage({ type: 'error', text: err.message })
@@ -246,6 +293,8 @@ export default function ProfileEdit() {
           <p className="page-subtitle">여행 알림과 안전 정보를 위한 기본 정보를 관리하세요.</p>
         </div>
       </div>
+
+      {profileLoading && <Loading compact text="내 정보를 불러오는 중..." />}
 
       <div className="profile-edit__grid">
         <div className="profile-edit__column">
@@ -293,7 +342,7 @@ export default function ProfileEdit() {
               className="btn btn-primary btn-block profile-edit__save"
               disabled={profileSaving || !profileDirty}
             >
-              {profileSaving ? '저장 중...' : '변경사항 저장'}
+              <Busy busy={profileSaving} text="저장 중...">변경사항 저장</Busy>
             </button>
           </form>
 
@@ -345,7 +394,7 @@ export default function ProfileEdit() {
               className="btn btn-primary btn-block profile-edit__save"
               disabled={passwordSaving || !currentPassword || !newPassword || !newPasswordConfirm}
             >
-              {passwordSaving ? '변경 중...' : '비밀번호 변경'}
+              <Busy busy={passwordSaving} text="변경 중...">비밀번호 변경</Busy>
             </button>
           </form>
         </div>
@@ -360,6 +409,7 @@ export default function ProfileEdit() {
                 여행 3일 전부터 날씨·대기질·기상특보 알림을 받아요. 끄면 종 알림과 알림 목록이 표시되지 않아요.
               </p>
             </div>
+            <Busy busy={savingToggle === 'trip'} text="" />
             <button
               type="button"
               role="switch"
@@ -380,6 +430,7 @@ export default function ProfileEdit() {
                 알림 목록에서 준비 알림이 사라져요.
               </p>
             </div>
+            <Busy busy={savingToggle === 'schedule'} text="" />
             <button
               type="button"
               role="switch"
@@ -399,6 +450,7 @@ export default function ProfileEdit() {
                 이벤트·신규 기능 소식을 받아요. 현재 발송 기능은 준비 중이며, 발송이 시작되면 서비스 화면으로 안내해요.
               </p>
             </div>
+            <Busy busy={savingToggle === 'marketing'} text="" />
             <button
               type="button"
               role="switch"
@@ -426,8 +478,12 @@ export default function ProfileEdit() {
         <ul className="profile-edit__withdraw-list">
           <li>탈퇴하면 바로 로그아웃되며 같은 계정으로 다시 로그인할 수 없습니다.</li>
           <li>
-            계정 복구와 오처리 방지를 위해 탈퇴 후 {WITHDRAWAL_RETENTION_DAYS}일간 보관한 뒤, 여행 일정·챗봇 기록을 포함한
-            모든 데이터를 파기합니다. 파기된 데이터는 되돌릴 수 없습니다.
+            계정 복구와 오처리 방지를 위해 탈퇴 후 {WITHDRAWAL_RETENTION_DAYS}일간 보관한 뒤, 여행 일정을 포함한
+            계정의 모든 데이터를 파기합니다. 파기된 데이터는 되돌릴 수 없습니다.
+          </li>
+          <li>
+            이 브라우저에 저장된 챗봇 대화는 탈퇴하는 즉시 삭제되며, 계정을 복구해도 되돌아오지 않습니다. 다른 기기나
+            브라우저에 남은 대화는 그곳의 저장 데이터를 지워야 삭제됩니다.
           </li>
           <li>{WITHDRAWAL_RETENTION_DAYS}일 안에는 운영팀에 문의해 복구할 수 있고, 같은 이메일로 다시 가입할 수 없습니다.</li>
         </ul>
@@ -466,17 +522,50 @@ export default function ProfileEdit() {
               탈퇴하면 바로 로그아웃되고 다시 로그인할 수 없어요. 본인 확인을 위해 아래 두 가지를 입력해 주세요.
             </p>
 
-            <div className="profile-edit__field">
-              <label htmlFor="withdraw-password">현재 비밀번호</label>
-              <input
-                id="withdraw-password"
-                type="password"
-                autoComplete="current-password"
-                autoFocus
-                value={withdrawPassword}
-                onChange={(e) => setWithdrawPassword(e.target.value)}
-              />
-            </div>
+            {isNaverAccount ? (
+              <div className="profile-edit__field">
+                <label htmlFor="withdraw-code">이메일 인증번호</label>
+                <div className="profile-edit__code-row">
+                  <input
+                    id="withdraw-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={WITHDRAW_CODE_LENGTH}
+                    placeholder={`${WITHDRAW_CODE_LENGTH}자리 숫자`}
+                    value={withdrawCode}
+                    onChange={(e) => setWithdrawCode(e.target.value.replace(/\D/g, ''))}
+                  />
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={codeSending || resendWait > 0}
+                    onClick={handleSendCode}
+                  >
+                    <Busy busy={codeSending} text="보내는 중...">
+                      {resendWait > 0 ? `다시 받기 (${resendWait}초)` : codeSent ? '다시 받기' : '인증번호 받기'}
+                    </Busy>
+                  </button>
+                </div>
+                <p className="profile-edit__code-hint">
+                  {codeSent
+                    ? `${auth?.email}로 인증번호를 보냈어요. 5분 안에 입력해 주세요.`
+                    : `${auth?.email}로 인증번호를 보내 드려요.`}
+                </p>
+              </div>
+            ) : (
+              <div className="profile-edit__field">
+                <label htmlFor="withdraw-password">현재 비밀번호</label>
+                <input
+                  id="withdraw-password"
+                  type="password"
+                  autoComplete="current-password"
+                  autoFocus
+                  value={withdrawPassword}
+                  onChange={(e) => setWithdrawPassword(e.target.value)}
+                />
+              </div>
+            )}
 
             <div className="profile-edit__field">
               <label htmlFor="withdraw-text">
@@ -507,7 +596,7 @@ export default function ProfileEdit() {
                 className="btn profile-edit__withdraw-button profile-edit__modal-submit"
                 disabled={!canWithdraw || withdrawing}
               >
-                {withdrawing ? '탈퇴 처리 중...' : '회원 탈퇴'}
+                <Busy busy={withdrawing} text="탈퇴 처리 중...">회원 탈퇴</Busy>
               </button>
             </div>
           </form>

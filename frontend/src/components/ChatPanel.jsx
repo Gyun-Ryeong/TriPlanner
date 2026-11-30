@@ -11,6 +11,7 @@ import {
 } from '../chat/chatStore.js'
 import { getChatProgress } from '../api/chat.js'
 import { BotIcon, CheckIcon, CopyIcon, SendIcon } from './Icons.jsx'
+import { Busy } from './Loading.jsx'
 import './ChatPanel.css'
 
 // RAG 서버는 모든 답변 끝에 '---' 와 고정 안내문(🛠 개발자 정보)을 붙인다 → 접어서 보여준다
@@ -57,7 +58,9 @@ function PlanSaveBar({ messageIndex, plans, saved }) {
             disabled={busyIndex !== null}
             onClick={() => handleSave(planIndex)}
           >
-            {busyIndex === planIndex ? '저장 중...' : `💾 ${plans.length > 1 ? `${plan.label} ` : ''}일정 내 여행에 저장`}
+            <Busy busy={busyIndex === planIndex} text="저장 중...">
+              {`💾 ${plans.length > 1 ? `${plan.label} ` : ''}일정 내 여행에 저장`}
+            </Busy>
           </button>
         ),
       )}

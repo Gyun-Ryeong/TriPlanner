@@ -5,6 +5,7 @@ import RequireAdmin from './components/RequireAdmin.jsx'
 import Login from './pages/Login.jsx'
 import Signup from './pages/Signup.jsx'
 import NaverCallback from './pages/NaverCallback.jsx'
+import NaverConsent from './pages/NaverConsent.jsx'
 import Home from './pages/Home.jsx'
 import Chatbot from './pages/Chatbot.jsx'
 import Festivals from './pages/Festivals.jsx'
@@ -17,6 +18,7 @@ import TripStats from './pages/TripStats.jsx'
 import ProfileEdit from './pages/ProfileEdit.jsx'
 import Alerts from './pages/Alerts.jsx'
 import Admin from './pages/Admin.jsx'
+import Privacy from './pages/Privacy.jsx'
 import NotFound from './pages/NotFound.jsx'
 
 export default function App() {
@@ -24,12 +26,14 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/signup/naver" element={<NaverConsent />} />
       <Route path="/oauth/naver/callback" element={<NaverCallback />} />
 
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/festivals" element={<Festivals />} />
         <Route path="/shared/:code" element={<SharedTrip />} />
+        <Route path="/privacy" element={<Privacy />} />
 
         <Route element={<RequireAuth />}>
           <Route path="/schedule" element={<TripSchedule />} />

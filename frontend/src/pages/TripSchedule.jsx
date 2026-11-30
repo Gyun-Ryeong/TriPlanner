@@ -15,6 +15,7 @@ import { useTripAlerts } from '../lib/tripAlertsContext.js'
 import TripNewsCards from '../components/TripNewsCards.jsx'
 import { placeLabel } from '../lib/tripPlace.js'
 import { dayLabel, durationLabel } from '../lib/tripDuration.js'
+import Loading, { Busy } from '../components/Loading.jsx'
 import './TripSchedule.css'
 
 const REGION_CENTERS = {
@@ -83,6 +84,8 @@ export default function TripSchedule({ mode = 'view' }) {
   const [searching, setSearching] = useState(false)
   const [editError, setEditError] = useState('')
   const [busyId, setBusyId] = useState(null)
+  // 일정 항목에서 무엇을 하는 중인지 ('save' | 'delete' | 'up' | 'down') — 누른 버튼에만 로딩 표시를 한다
+  const [busyAction, setBusyAction] = useState(null)
   const busyLock = useRef(false)
   // 항목 하나의 시간·메모를 고치는 중이면 그 항목 id 와 입력값
   const [itemEdit, setItemEdit] = useState(null)
@@ -120,7 +123,7 @@ export default function TripSchedule({ mode = 'view' }) {
         const detail = await getTrip(targetTripId)
         if (!cancelled) {
           setTrip(detail)
-          setSelectedDayId(detail.days[0]?.tripDayId ?? null)
+          setSelectedDayId(detail.days[0]?.dayNumber ?? null)
         }
       } catch (err) {
         if (!cancelled) setError(err.message ?? '여행 일정을 불러오지 못했습니다.')
@@ -135,24 +138,24 @@ export default function TripSchedule({ mode = 'view' }) {
     }
   }, [tripId])
 
-  const selectedDay = trip?.days.find((day) => day.tripDayId === selectedDayId) ?? trip?.days[0]
+  const selectedDay = trip?.days.find((day) => day.dayNumber === selectedDayId) ?? trip?.days[0]
 
   // 길찾기 결과는 계산할 때의 날짜·항목 구성·이동 수단에만 유효하다 (항목을 추가/삭제하거나 날짜를 바꾸면 자동으로 무효)
-  const itemsSignature = selectedDay?.items.map((item) => item.tripItemId).join(',') ?? ''
+  const itemsSignature = selectedDay?.items.map((item) => item.itemNo).join(',') ?? ''
   const activeRoute =
-    route && route.dayId === selectedDay?.tripDayId && route.signature === itemsSignature && route.mode === routeMode
+    route && route.dayId === selectedDay?.dayNumber && route.signature === itemsSignature && route.mode === routeMode
       ? route.data
       : null
   const isWalking = routeMode === 'walking'
   // 날짜·항목·이동 수단이 바뀌었으면 기다리던 질문은 무효
   const activePending =
     pendingRoute &&
-    pendingRoute.dayId === selectedDay?.tripDayId &&
+    pendingRoute.dayId === selectedDay?.dayNumber &&
     pendingRoute.signature === itemsSignature &&
     pendingRoute.mode === routeMode
       ? pendingRoute
       : null
-  const routeLegs = new Map(activeRoute?.legs.map((leg) => [leg.fromItemId, leg]))
+  const routeLegs = new Map(activeRoute?.legs.map((leg) => [leg.fromItemNo, leg]))
   // 도보로 갈 수 없는 구간(available=false)은 합계와 지도에서 빠진다
   const availableLegCount = activeRoute?.legs.filter((leg) => leg.available !== false).length ?? 0
   // 경로 계산에는 좌표가 서로 다른 장소가 2곳 이상 필요하다
@@ -164,7 +167,7 @@ export default function TripSchedule({ mode = 'view' }) {
 
   useEffect(() => {
     setRouteError('')
-  }, [selectedDay?.tripDayId, itemsSignature])
+  }, [selectedDay?.dayNumber, itemsSignature])
 
   // 같은 장소를 하루에 여러 번 방문할 수 있어서, 장소별 추가 횟수와 각 항목의 n번째 방문을 구분해 보여준다
   const placeVisitCounts = new Map()
@@ -173,13 +176,13 @@ export default function TripSchedule({ mode = 'view' }) {
     if (!item.placeContentId) return
     const count = (placeVisitCounts.get(item.placeContentId) ?? 0) + 1
     placeVisitCounts.set(item.placeContentId, count)
-    visitNumbers.set(item.tripItemId, count)
+    visitNumbers.set(item.itemNo, count)
   })
 
   // 장소만 1, 2, 3… 번호를 받는다. 장소 없이 메모만 있는 항목은 번호를 차지하지 않는다
   const stopNumbers = new Map()
   selectedDay?.items.forEach((item) => {
-    if (item.placeId) stopNumbers.set(item.tripItemId, stopNumbers.size + 1)
+    if (item.placeId) stopNumbers.set(item.itemNo, stopNumbers.size + 1)
   })
 
   useEffect(() => {
@@ -227,7 +230,7 @@ export default function TripSchedule({ mode = 'view' }) {
 
     // 목록의 장소 번호와 지도 마커 번호가 같도록, 좌표 없는 장소를 건너뛰어도 목록 기준 번호를 쓴다
     const points = selectedDay.items
-      .map((item) => ({ item, number: stopNumbers.get(item.tripItemId) }))
+      .map((item) => ({ item, number: stopNumbers.get(item.itemNo) }))
       .filter(({ item }) => item.placeLatitude != null && item.placeLongitude != null)
 
     const path = points.map(({ item }) => new window.naver.maps.LatLng(item.placeLatitude, item.placeLongitude))
@@ -292,10 +295,10 @@ export default function TripSchedule({ mode = 'view' }) {
     if (hasPoints) map.fitBounds(bounds)
   }, [selectedDay, activeRoute, mapReady])
 
-  function updateDayItems(tripDayId, updater) {
+  function updateDayItems(dayNumber, updater) {
     setTrip((prev) => ({
       ...prev,
-      days: prev.days.map((day) => (day.tripDayId === tripDayId ? { ...day, items: updater(day.items) } : day)),
+      days: prev.days.map((day) => (day.dayNumber === dayNumber ? { ...day, items: updater(day.items) } : day)),
     }))
   }
 
@@ -330,8 +333,8 @@ export default function TripSchedule({ mode = 'view' }) {
     setRouteError('')
     setPendingRoute(null)
     try {
-      const data = await getDayRoute(trip.tripId, selectedDay.tripDayId, mode)
-      const result = { dayId: selectedDay.tripDayId, signature: itemsSignature, mode, data }
+      const data = await getDayRoute(trip.tripId, selectedDay.dayNumber, mode)
+      const result = { dayId: selectedDay.dayNumber, signature: itemsSignature, mode, data }
       const blocked = data.legs.filter((leg) => leg.available === false).length
       if (blocked > 0 && blocked === data.legs.length) {
         setRouteError(
@@ -369,8 +372,8 @@ export default function TripSchedule({ mode = 'view' }) {
 
   // 일차를 늘리거나 줄인 뒤: 늘렸으면 새 일차를, 줄였으면 보던 일차(없어졌으면 마지막 일차)를 보여준다
   function handleDaysChanged(detail) {
-    const lastDayId = detail.days[detail.days.length - 1]?.tripDayId ?? null
-    const stillThere = detail.days.some((day) => day.tripDayId === selectedDayId)
+    const lastDayId = detail.days[detail.days.length - 1]?.dayNumber ?? null
+    const stillThere = detail.days.some((day) => day.dayNumber === selectedDayId)
     setTrip(detail)
     setItemEdit(null)
     setSelectedDayId(detail.days.length > trip.days.length || !stillThere ? lastDayId : selectedDayId)
@@ -385,12 +388,12 @@ export default function TripSchedule({ mode = 'view' }) {
     try {
       const place = await savePlace(result)
       const nextOrder = Math.max(0, ...selectedDay.items.map((item) => item.visitOrder)) + 1
-      const item = await addTripItem(trip.tripId, selectedDay.tripDayId, {
+      const item = await addTripItem(trip.tripId, selectedDay.dayNumber, {
         placeId: place.placeId,
         itemType: result.category,
         visitOrder: nextOrder,
       })
-      updateDayItems(selectedDay.tripDayId, (items) => [...items, item])
+      updateDayItems(selectedDay.dayNumber, (items) => [...items, item])
     } catch (err) {
       setEditError(err.message ?? '일정에 추가하지 못했습니다.')
     } finally {
@@ -409,12 +412,12 @@ export default function TripSchedule({ mode = 'view' }) {
     setEditError('')
     try {
       const nextOrder = Math.max(0, ...selectedDay.items.map((item) => item.visitOrder)) + 1
-      const item = await addTripItem(trip.tripId, selectedDay.tripDayId, {
+      const item = await addTripItem(trip.tripId, selectedDay.dayNumber, {
         itemType: MEMO_ITEM_TYPE,
         visitOrder: nextOrder,
         memo: text,
       })
-      updateDayItems(selectedDay.tripDayId, (items) => [...items, item])
+      updateDayItems(selectedDay.dayNumber, (items) => [...items, item])
       setMemoText('')
     } catch (err) {
       setEditError(err.message ?? '메모를 추가하지 못했습니다.')
@@ -427,11 +430,12 @@ export default function TripSchedule({ mode = 'view' }) {
   async function handleDelete(item) {
     if (busyLock.current) return
     busyLock.current = true
-    setBusyId(item.tripItemId)
+    setBusyId(item.itemNo)
+    setBusyAction('delete')
     setEditError('')
     try {
-      await deleteTripItem(trip.tripId, selectedDay.tripDayId, item.tripItemId)
-      updateDayItems(selectedDay.tripDayId, (items) => items.filter((it) => it.tripItemId !== item.tripItemId))
+      await deleteTripItem(trip.tripId, selectedDay.dayNumber, item.itemNo)
+      updateDayItems(selectedDay.dayNumber, (items) => items.filter((it) => it.itemNo !== item.itemNo))
     } catch (err) {
       setEditError(err.message ?? '일정을 삭제하지 못했습니다.')
     } finally {
@@ -453,7 +457,7 @@ export default function TripSchedule({ mode = 'view' }) {
 
   function startItemEdit(item) {
     setEditError('')
-    setItemEdit({ itemId: item.tripItemId, time: formatTime(item.startTime), memo: item.memo ?? '' })
+    setItemEdit({ itemNo: item.itemNo, time: formatTime(item.startTime), memo: item.memo ?? '' })
   }
 
   async function handleSaveItem(event, item) {
@@ -465,15 +469,16 @@ export default function TripSchedule({ mode = 'view' }) {
       return
     }
     busyLock.current = true
-    setBusyId(item.tripItemId)
+    setBusyId(item.itemNo)
+    setBusyAction('save')
     setEditError('')
     try {
-      const updated = await updateTripItem(trip.tripId, selectedDay.tripDayId, item.tripItemId, itemRequest(item, {
+      const updated = await updateTripItem(trip.tripId, selectedDay.dayNumber, item.itemNo, itemRequest(item, {
         startTime: itemEdit.time ? `${itemEdit.time}:00` : null,
         memo: itemEdit.memo.trim() || null,
       }))
-      updateDayItems(selectedDay.tripDayId, (items) =>
-        items.map((it) => (it.tripItemId === item.tripItemId ? updated : it)),
+      updateDayItems(selectedDay.dayNumber, (items) =>
+        items.map((it) => (it.itemNo === item.itemNo ? updated : it)),
       )
       setItemEdit(null)
     } catch (err) {
@@ -490,7 +495,8 @@ export default function TripSchedule({ mode = 'view' }) {
     const target = index + direction
     if (busyLock.current || target < 0 || target >= items.length) return
     busyLock.current = true
-    setBusyId(items[index].tripItemId)
+    setBusyId(items[index].itemNo)
+    setBusyAction(direction < 0 ? 'up' : 'down')
     setEditError('')
     const reordered = [...items]
     ;[reordered[index], reordered[target]] = [reordered[target], reordered[index]]
@@ -499,10 +505,10 @@ export default function TripSchedule({ mode = 'view' }) {
         reordered.map((item, i) =>
           item.visitOrder === i + 1
             ? item
-            : updateTripItem(trip.tripId, selectedDay.tripDayId, item.tripItemId, itemRequest(item, { visitOrder: i + 1 })),
+            : updateTripItem(trip.tripId, selectedDay.dayNumber, item.itemNo, itemRequest(item, { visitOrder: i + 1 })),
         ),
       )
-      updateDayItems(selectedDay.tripDayId, () => saved)
+      updateDayItems(selectedDay.dayNumber, () => saved)
     } catch (err) {
       setEditError(err.message ?? '순서를 바꾸지 못했습니다.')
       // 일부만 저장됐을 수 있으므로 서버 기준으로 다시 불러온다
@@ -532,7 +538,7 @@ export default function TripSchedule({ mode = 'view' }) {
   if (loading) {
     return (
       <div className="trip-schedule">
-        <p className="trip-schedule__meta">불러오는 중...</p>
+        <Loading />
       </div>
     )
   }
@@ -610,7 +616,9 @@ export default function TripSchedule({ mode = 'view' }) {
                 title={routableCount < 2 ? '서로 다른 위치의 장소가 2곳 이상 필요합니다' : undefined}
                 onClick={handleRoute}
               >
-                {routeLoading ? '경로 계산 중...' : activeRoute ? '✕ 경로 지우기' : '🧭 길찾기 시작'}
+                <Busy busy={routeLoading} text="경로 계산 중...">
+                  {activeRoute ? '✕ 경로 지우기' : '🧭 길찾기 시작'}
+                </Busy>
               </button>
             </div>
             {activePending ? (
@@ -664,10 +672,10 @@ export default function TripSchedule({ mode = 'view' }) {
                 {trip.days.length > 1 &&
                   trip.days.map((day) => (
                     <button
-                      key={day.tripDayId}
+                      key={day.dayNumber}
                       type="button"
-                      className={`trip-schedule__day-tab ${day.tripDayId === selectedDay?.tripDayId ? 'trip-schedule__day-tab--active' : ''}`}
-                      onClick={() => setSelectedDayId(day.tripDayId)}
+                      className={`trip-schedule__day-tab ${day.dayNumber === selectedDay?.dayNumber ? 'trip-schedule__day-tab--active' : ''}`}
+                      onClick={() => setSelectedDayId(day.dayNumber)}
                     >
                       {day.dayNumber}일차 ({day.items.filter((item) => item.placeId).length})
                     </button>
@@ -725,10 +733,10 @@ export default function TripSchedule({ mode = 'view' }) {
           )}
 
           {selectedDay?.items.map((item, index) => (
-            <Fragment key={item.tripItemId}>
+            <Fragment key={item.itemNo}>
             <div className="trip-schedule__stop">
               {item.placeId ? (
-                <span className="trip-schedule__stop-index">{stopNumbers.get(item.tripItemId)}</span>
+                <span className="trip-schedule__stop-index">{stopNumbers.get(item.itemNo)}</span>
               ) : (
                 <span className="trip-schedule__stop-index trip-schedule__stop-index--memo" aria-label="메모">
                   ✎
@@ -739,12 +747,12 @@ export default function TripSchedule({ mode = 'view' }) {
                 <p className="trip-schedule__stop-name">
                   {item.placeName ?? item.memo ?? '이름 미정'}
                   {placeVisitCounts.get(item.placeContentId) > 1 && (
-                    <span className="trip-schedule__revisit">{visitNumbers.get(item.tripItemId)}번째 방문</span>
+                    <span className="trip-schedule__revisit">{visitNumbers.get(item.itemNo)}번째 방문</span>
                   )}
                 </p>
                 {item.startTime && <p className="trip-schedule__meta">{formatTime(item.startTime)}</p>}
                 {item.placeName && item.memo && <p className="trip-schedule__meta">{item.memo}</p>}
-                {editing && itemEdit?.itemId === item.tripItemId && (
+                {editing && itemEdit?.itemNo === item.itemNo && (
                   <form className="trip-schedule__item-edit" onSubmit={(event) => handleSaveItem(event, item)}>
                     <label>
                       시간
@@ -766,7 +774,7 @@ export default function TripSchedule({ mode = 'view' }) {
                     </label>
                     <div className="trip-schedule__item-edit-actions">
                       <button type="submit" className="btn btn-primary" disabled={busyId !== null}>
-                        저장
+                        <Busy busy={busyId === item.itemNo && busyAction === 'save'} text="저장 중...">저장</Busy>
                       </button>
                       <button type="button" className="btn" disabled={busyId !== null} onClick={() => setItemEdit(null)}>
                         취소
@@ -775,7 +783,7 @@ export default function TripSchedule({ mode = 'view' }) {
                   </form>
                 )}
               </div>
-              {editing && itemEdit?.itemId !== item.tripItemId && (
+              {editing && itemEdit?.itemNo !== item.itemNo && (
                 <div className="trip-schedule__stop-actions">
                   <button
                     type="button"
@@ -784,7 +792,7 @@ export default function TripSchedule({ mode = 'view' }) {
                     disabled={busyId !== null || index === 0}
                     onClick={() => handleMove(index, -1)}
                   >
-                    ↑
+                    <Busy busy={busyId === item.itemNo && busyAction === 'up'} text="">↑</Busy>
                   </button>
                   <button
                     type="button"
@@ -793,7 +801,7 @@ export default function TripSchedule({ mode = 'view' }) {
                     disabled={busyId !== null || index === selectedDay.items.length - 1}
                     onClick={() => handleMove(index, 1)}
                   >
-                    ↓
+                    <Busy busy={busyId === item.itemNo && busyAction === 'down'} text="">↓</Busy>
                   </button>
                   <button
                     type="button"
@@ -809,23 +817,23 @@ export default function TripSchedule({ mode = 'view' }) {
                     disabled={busyId !== null}
                     onClick={() => handleDelete(item)}
                   >
-                    삭제
+                    <Busy busy={busyId === item.itemNo && busyAction === 'delete'} text="">삭제</Busy>
                   </button>
                 </div>
               )}
             </div>
-            {routeLegs.get(item.tripItemId)?.available === false && (
+            {routeLegs.get(item.itemNo)?.available === false && (
               <div className="trip-schedule__leg trip-schedule__leg--unavailable" role="note">
                 {activeRoute.mode === 'WALKING' ? '🚶 도보' : '🚗 자동차'} 안내가 어려운 구간이에요 (제외됨)
               </div>
             )}
-            {routeLegs.get(item.tripItemId)?.available !== false && routeLegs.has(item.tripItemId) && (
+            {routeLegs.get(item.itemNo)?.available !== false && routeLegs.has(item.itemNo) && (
               <div
                 className="trip-schedule__leg"
-                style={{ '--leg-color': legColor(activeRoute.legs.indexOf(routeLegs.get(item.tripItemId))) }}
+                style={{ '--leg-color': legColor(activeRoute.legs.indexOf(routeLegs.get(item.itemNo))) }}
               >
-                {activeRoute.mode === 'WALKING' ? '🚶' : '🚗'} {formatDistance(routeLegs.get(item.tripItemId).distanceMeters)} ·{' '}
-                {formatDuration(routeLegs.get(item.tripItemId).durationSeconds)}
+                {activeRoute.mode === 'WALKING' ? '🚶' : '🚗'} {formatDistance(routeLegs.get(item.itemNo).distanceMeters)} ·{' '}
+                {formatDuration(routeLegs.get(item.itemNo).durationSeconds)}
               </div>
             )}
             </Fragment>
@@ -843,7 +851,7 @@ export default function TripSchedule({ mode = 'view' }) {
                   maxLength={50}
                 />
                 <button type="submit" className="btn btn-primary" disabled={searching}>
-                  {searching ? '검색 중...' : '검색'}
+                  <Busy busy={searching} text="검색 중...">검색</Busy>
                 </button>
               </form>
               {editError && <p className="trip-schedule__search-error">{editError}</p>}
@@ -856,7 +864,7 @@ export default function TripSchedule({ mode = 'view' }) {
                   maxLength={MEMO_MAX_LENGTH}
                 />
                 <button type="submit" className="btn" disabled={busyId !== null || !memoText.trim()}>
-                  메모 추가
+                  <Busy busy={busyId === 'memo'} text="추가 중...">메모 추가</Busy>
                 </button>
               </form>
               {searchResults?.length === 0 && <p className="trip-schedule__meta">검색 결과가 없습니다.</p>}
@@ -880,7 +888,9 @@ export default function TripSchedule({ mode = 'view' }) {
                       disabled={busyId !== null}
                       onClick={() => handleAdd(result)}
                     >
-                      {addedCount > 0 ? '또 추가' : '추가'}
+                      <Busy busy={busyId === result.contentId} text="추가 중...">
+                        {addedCount > 0 ? '또 추가' : '추가'}
+                      </Busy>
                     </button>
                   </div>
                 )
@@ -895,7 +905,10 @@ export default function TripSchedule({ mode = 'view' }) {
               <p>{mapError}</p>
             </div>
           ) : (
-            <div ref={mapContainerRef} className="trip-schedule__map-canvas" />
+            <>
+              <div ref={mapContainerRef} className="trip-schedule__map-canvas" />
+              {!mapReady && <Loading overlay text="지도를 불러오는 중..." />}
+            </>
           )}
         </div>
       </div>
