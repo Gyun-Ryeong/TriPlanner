@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { getAuth } from '../api/authStorage.js'
 import { getMyTrips } from '../api/trips.js'
 import ChecklistCard from '../components/ChecklistCard.jsx'
-import { BellIcon, BotIcon, CalendarIcon, PlaneIcon, PlusIcon } from '../components/Icons.jsx'
+import { BellIcon, BotIcon, CalendarIcon, ChevronLeftIcon, ChevronRightIcon, PlaneIcon, PlusIcon } from '../components/Icons.jsx'
 import { PrepAlertsSection, TripAlertsOverview, TripAlertSummary, upcomingAlertsMessage } from '../components/TripAlertList.jsx'
 import { useTripAlerts } from '../lib/tripAlertsContext.js'
 import { pickUpcomingTrip } from '../lib/upcomingTrip.js'
@@ -18,6 +18,80 @@ function formatUpcomingDate(startDate, endDate) {
   const startLabel = `${start.getFullYear()}. ${start.getMonth() + 1}. ${start.getDate()}`
   const endLabel = `${end.getMonth() + 1}. ${end.getDate()}`
   return `${startLabel} — ${endLabel} · ${durationLabel(nights)}`
+}
+
+// 홈 배너 사진 슬라이드 (원래 육교 사진 + 추가 사진). pos 는 사진에서 보여 줄 부분
+const BANNER_SLIDES = [
+  { src: '/images/home-banner.jpg', pos: 'center 74%' },
+  { src: '/images/home/slide-4.jpg', pos: 'center 65%' },
+  { src: '/images/home/slide-6.jpg', pos: 'center 55%' },  // 폭포
+  { src: '/images/home/slide-7.jpg', pos: 'center 65%' },  // 단풍 숲길
+  { src: '/images/home/slide-8.jpg', pos: 'center 45%' },  // 안개 낀 호수
+  { src: '/images/home/slide-9.jpg', pos: 'center 55%' },  // 단풍 계곡
+  { src: '/images/home/slide-10.jpg', pos: 'center 50%' }, // 야경 다리
+]
+const SLIDE_MS = 5000
+
+function BannerSlides() {
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const count = BANNER_SLIDES.length
+  const go = (step) => setIndex((i) => (i + step + count) % count)
+
+  useEffect(() => {
+    // 움직임 줄이기를 켠 사용자에게는 자동으로 넘기지 않는다
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (paused || reduce) return undefined
+    // index 가 바뀔 때마다 새로 재서, 화살표·점으로 넘긴 직후에 바로 또 넘어가지 않게 한다
+    const timer = setTimeout(() => setIndex((i) => (i + 1) % count), SLIDE_MS)
+    return () => clearTimeout(timer)
+  }, [paused, index, count])
+
+  const pauseProps = { onMouseEnter: () => setPaused(true), onMouseLeave: () => setPaused(false) }
+
+  return (
+    <>
+      <div className="home__slides" aria-hidden="true">
+        {BANNER_SLIDES.map((s, i) => (
+          <div
+            key={s.src}
+            className={`home__slide${i === index ? ' is-active' : ''}`}
+            style={{ backgroundImage: `url('${s.src}')`, backgroundPosition: s.pos }}
+          />
+        ))}
+      </div>
+      <button
+        type="button"
+        className="home__slide-arrow home__slide-arrow--prev"
+        aria-label="이전 배너 사진"
+        onClick={() => go(-1)}
+        {...pauseProps}
+      >
+        <ChevronLeftIcon size={20} />
+      </button>
+      <button
+        type="button"
+        className="home__slide-arrow home__slide-arrow--next"
+        aria-label="다음 배너 사진"
+        onClick={() => go(1)}
+        {...pauseProps}
+      >
+        <ChevronRightIcon size={20} />
+      </button>
+      <div className="home__slide-dots" {...pauseProps}>
+        {BANNER_SLIDES.map((s, i) => (
+          <button
+            key={s.src}
+            type="button"
+            className={`home__slide-dot${i === index ? ' is-active' : ''}`}
+            aria-label={`배너 사진 ${i + 1}번 보기`}
+            aria-current={i === index}
+            onClick={() => setIndex(i)}
+          />
+        ))}
+      </div>
+    </>
+  )
 }
 
 // 홈 가운데의 바로가기 3칸
@@ -84,6 +158,7 @@ export default function Home() {
   return (
     <div className="home">
       <div className="home__banner">
+        <BannerSlides />
         <div className="home__banner-body">
           <p className="home__banner-greeting">안녕하세요, {auth.nickname}님</p>
           <h1 className="home__banner-title">오늘도 설레는 여행을 준비해요</h1>
