@@ -12,6 +12,7 @@
 | --- | --- |
 | `docker-compose.yml` | 컨테이너 3개(web, backend, rag) 실행. 밖으로는 80번만 연다 |
 | `nginx.conf` | `/` 는 화면, `/api/` 는 백엔드로. AI 일정 대기 15분 |
+| `update.sh` | 코드 바꾼 뒤 서버에서 실행: 최신 main 받기 + 바뀐 서비스만 다시 빌드·실행 |
 | `.env.example` | 서버 설정 예시 → `.env` 로 복사해서 값 채우기 (깃에 안 올라감) |
 | `make_mysql_dump.py` | 로컬 MariaDB → RDS MySQL용 덤프 (`triplanner_mysql.sql`, 깃에 안 올라감) |
 | `../frontend/Dockerfile`, `../backend/Dockerfile`, `../rag_project/Dockerfile` | 각 서버 이미지 |
@@ -95,6 +96,8 @@ curl http://localhost/api/chat/x/progress   # 401 이면 백엔드까지 연결�
 ## 운영 팁
 
 - 안 쓸 때: EC2 중지 (RDS는 프리티어 한도 안에서 켜 둬도 됨). 다시 켜면 컨테이너는 자동으로 뜬다 (`restart: unless-stopped`).
-- 코드 바꾼 뒤: `git pull && docker compose up -d --build`
+- 코드 바꾼 뒤 (main 병합 후 서버에서): `cd ~/TriPlanner/deploy && ./update.sh`
+  - 최신 main 을 받고, 바뀐 폴더에 맞는 서비스만 하나씩 다시 빌드해 띄운다 (frontend→web, backend→backend, rag_project→rag)
+  - 직접 고르기: `./update.sh backend`, `./update.sh web rag`, `./update.sh all`
 - 로그: `docker compose logs -f rag` / `backend` / `web`
 - 대화 기억은 챗봇 서버 메모리에 있어서 rag 를 재시작하면 이어지던 대화 조건이 사라진다.
