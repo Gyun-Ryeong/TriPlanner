@@ -3,7 +3,7 @@ package com.triplanner.backend.dto;
 import java.time.LocalDate;
 
 public record ChecklistItemResponse(
-        Long itemId,
+        Integer itemNo,
         String content,
         String category,
         int dueOffsetDays,

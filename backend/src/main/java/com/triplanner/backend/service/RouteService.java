@@ -31,7 +31,7 @@ public class RouteService {
     private static final String TMAP_PEDESTRIAN_URL = "https://apis.openapi.sk.com/tmap/routes/pedestrian?version=1";
 
     // 같은 좌표에 놓인 연속 항목 묶음 (재방문 등) - 경로 계산에서는 한 지점으로 본다
-    record Stop(String name, double lat, double lng, List<Long> itemIds) {
+    record Stop(String name, double lat, double lng, List<Integer> itemNos) {
     }
 
     // 한 구간의 결과. 요금은 자동차일 때만 값이 있다.
@@ -65,7 +65,7 @@ public class RouteService {
     }
 
     // mode: driving(자동차, 기본값) / walking(도보)
-    public RouteResponse getDayRoute(String email, Long tripId, Long tripDayId, String mode) {
+    public RouteResponse getDayRoute(String email, Long tripId, Integer dayNumber, String mode) {
         boolean walking = switch (mode.toLowerCase(Locale.ROOT)) {
             case "driving" -> false;
             case "walking" -> true;
@@ -73,7 +73,7 @@ public class RouteService {
                     "이동 수단은 driving(자동차) 또는 walking(도보)만 선택할 수 있습니다.");
         };
 
-        List<Stop> stops = groupStops(tripService.getDayItems(email, tripId, tripDayId));
+        List<Stop> stops = groupStops(tripService.getDayItems(email, tripId, dayNumber));
 
         if (stops.size() < 2) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -97,10 +97,10 @@ public class RouteService {
             }
             Stop last = stops.isEmpty() ? null : stops.get(stops.size() - 1);
             if (last != null && last.lat() == item.placeLatitude() && last.lng() == item.placeLongitude()) {
-                last.itemIds().add(item.tripItemId());
+                last.itemNos().add(item.itemNo());
             } else {
-                List<Long> ids = new ArrayList<>();
-                ids.add(item.tripItemId());
+                List<Integer> ids = new ArrayList<>();
+                ids.add(item.itemNo());
                 String name = item.placeName() == null || item.placeName().isBlank() ? "이름 없는 장소" : item.placeName();
                 stops.add(new Stop(name, item.placeLatitude(), item.placeLongitude(), ids));
             }
@@ -190,8 +190,8 @@ public class RouteService {
             throw noRoute("자동차", from, to);
         }
 
-        List<Long> fromIds = from.itemIds();
-        List<Long> toIds = to.itemIds();
+        List<Integer> fromIds = from.itemNos();
+        List<Integer> toIds = to.itemNos();
         RouteLegResponse leg = new RouteLegResponse(
                 fromIds.get(fromIds.size() - 1),
                 toIds.get(0),
@@ -276,8 +276,8 @@ public class RouteService {
             throw noRoute("도보", from, to);
         }
 
-        List<Long> fromIds = from.itemIds();
-        List<Long> toIds = to.itemIds();
+        List<Integer> fromIds = from.itemNos();
+        List<Integer> toIds = to.itemNos();
         return new RouteLegResponse(
                 fromIds.get(fromIds.size() - 1),
                 toIds.get(0),
@@ -290,8 +290,8 @@ public class RouteService {
 
     // 경로를 만들 수 없는 구간. 한 구간 때문에 나머지 구간의 결과까지 버리지 않도록 빈 구간으로 표시한다
     static Leg unavailableLeg(Stop from, Stop to) {
-        List<Long> fromIds = from.itemIds();
-        List<Long> toIds = to.itemIds();
+        List<Integer> fromIds = from.itemNos();
+        List<Integer> toIds = to.itemNos();
         return new Leg(new RouteLegResponse(fromIds.get(fromIds.size() - 1), toIds.get(0), 0, 0, List.of(), false),
                 0, 0, 0);
     }

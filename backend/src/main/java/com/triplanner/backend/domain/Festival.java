@@ -37,4 +37,8 @@ public class Festival {
         this.name = name;
         this.description = description;
     }
+
+    public Long getFestivalId() {
+        return festivalId;
+    }
 }

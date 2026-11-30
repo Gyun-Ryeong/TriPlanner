@@ -7,6 +7,8 @@ public record ProfileResponse(
         String phone,
         boolean tripAlertsEnabled,
         boolean scheduleAlertsEnabled,
-        boolean marketingConsent
+        boolean marketingConsent,
+        // 가입 방식: LOCAL(이메일) / NAVER
+        String signupProvider
 ) {
 }

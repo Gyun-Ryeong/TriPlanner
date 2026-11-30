@@ -71,8 +71,8 @@ class TripServiceTest {
                 new TripDay(trip, 2, START.plusDays(1)),
                 new TripDay(trip, 3, START.plusDays(2))));
         when(tripRepository.findById(any())).thenReturn(Optional.of(trip));
-        when(tripDayRepository.findByTrip_TripIdOrderByDayNumberAsc(any())).thenReturn(days);
-        when(tripItemRepository.findByTripDay_TripDayIdOrderByVisitOrderAsc(any())).thenReturn(List.of());
+        when(tripDayRepository.findAllOfTrip(any())).thenReturn(days);
+        when(tripItemRepository.findDayItems(any(), any())).thenReturn(List.of());
     }
 
     private TripCreateRequest createRequest(String region, String city) {
@@ -159,7 +159,7 @@ class TripServiceTest {
     }
 
     private TripItem item() {
-        return new TripItem(days.get(2), null, "메모", 1, null, "공항 가기");
+        return new TripItem(days.get(2), 1, null, "메모", 1, null, "공항 가기");
     }
 
     @Test
@@ -195,7 +195,7 @@ class TripServiceTest {
 
     @Test
     void removeLastDayWithItemsNeedsConfirmation() {
-        when(tripItemRepository.findByTripDay_TripDayIdOrderByVisitOrderAsc(any())).thenReturn(List.of(item()));
+        when(tripItemRepository.findDayItems(any(), any())).thenReturn(List.of(item()));
 
         ResponseStatusException failure = assertThrows(ResponseStatusException.class,
                 () -> service.removeLastDay(EMAIL, 1L, false));
@@ -209,7 +209,7 @@ class TripServiceTest {
     @Test
     void removeLastDayWithItemsDeletesThemOnceConfirmed() {
         TripItem planned = item();
-        when(tripItemRepository.findByTripDay_TripDayIdOrderByVisitOrderAsc(any())).thenReturn(List.of(planned));
+        when(tripItemRepository.findDayItems(any(), any())).thenReturn(List.of(planned));
 
         service.removeLastDay(EMAIL, 1L, true);
 

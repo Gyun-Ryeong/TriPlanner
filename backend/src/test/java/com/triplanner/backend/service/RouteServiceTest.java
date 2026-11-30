@@ -16,9 +16,9 @@ class RouteServiceTest {
 
     private final JsonMapper mapper = JsonMapper.builder().build();
 
-    private RouteService.Stop stop(String name, long itemId) {
-        List<Long> ids = new ArrayList<>();
-        ids.add(itemId);
+    private RouteService.Stop stop(String name, int itemNo) {
+        List<Integer> ids = new ArrayList<>();
+        ids.add(itemNo);
         return new RouteService.Stop(name, 37.5, 127.0, ids);
     }
 
@@ -42,8 +42,8 @@ class RouteServiceTest {
 
         assertEquals(1696, leg.distanceMeters());
         assertEquals(1456, leg.durationSeconds());
-        assertEquals(1L, leg.fromItemId());
-        assertEquals(2L, leg.toItemId());
+        assertEquals(1, leg.fromItemNo());
+        assertEquals(2, leg.toItemNo());
         // 구간이 이어지는 지점 (127.1, 37.1) 은 한 번만 들어간다
         assertEquals(List.of(List.of(37.0, 127.0), List.of(37.1, 127.1), List.of(37.2, 127.2)), leg.path());
     }
@@ -54,14 +54,14 @@ class RouteServiceTest {
                 {"features":[{"geometry":{"type":"LineString","coordinates":[[127.0,37.0],[127.1,37.1]]},
                   "properties":{"totalDistance":10,"totalTime":5}}]}""");
         RouteService.Stop from = stop("A", 1);
-        from.itemIds().add(3L);
+        from.itemNos().add(3);
         RouteService.Stop to = stop("B", 2);
-        to.itemIds().add(4L);
+        to.itemNos().add(4);
 
         RouteLegResponse leg = RouteService.parseWalkingLeg(root, from, to);
 
-        assertEquals(3L, leg.fromItemId());
-        assertEquals(2L, leg.toItemId());
+        assertEquals(3, leg.fromItemNo());
+        assertEquals(2, leg.toItemNo());
     }
 
     @Test
@@ -78,7 +78,7 @@ class RouteServiceTest {
         RouteService service = new RouteService(null);
         List<RouteService.Stop> stops = List.of(stop("A", 1), stop("B", 2), stop("C", 3));
         RouteService.LegFetcher fetcher = (from, to) -> to.name().equals("B")
-                ? new RouteService.Leg(new RouteLegResponse(1L, 2L, 500, 400,
+                ? new RouteService.Leg(new RouteLegResponse(1, 2, 500, 400,
                         List.of(List.of(37.0, 127.0), List.of(37.1, 127.1)), true), 0, 0, 0)
                 : RouteService.unavailableLeg(from, to);
 
@@ -87,8 +87,8 @@ class RouteServiceTest {
         assertEquals(2, route.legs().size());
         assertEquals(true, route.legs().get(0).available());
         assertEquals(false, route.legs().get(1).available());
-        assertEquals(2L, route.legs().get(1).fromItemId());
-        assertEquals(3L, route.legs().get(1).toItemId());
+        assertEquals(2, route.legs().get(1).fromItemNo());
+        assertEquals(3, route.legs().get(1).toItemNo());
         assertEquals(500, route.totalDistanceMeters());
         assertEquals(400, route.totalDurationSeconds());
         assertEquals(2, route.path().size());

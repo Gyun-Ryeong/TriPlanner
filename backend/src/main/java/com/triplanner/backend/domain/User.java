@@ -12,6 +12,9 @@ import java.time.LocalDateTime;
 @Table(name = "`user`")
 public class User {
 
+    public static final String PROVIDER_LOCAL = "LOCAL";
+    public static final String PROVIDER_NAVER = "NAVER";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "user_id")
@@ -25,6 +28,10 @@ public class User {
 
     @Column(name = "nickname")
     private String nickname;
+
+    // 가입 방식. 네이버 로그인으로 만든 계정은 비밀번호를 본인도 모르므로 탈퇴할 때 비밀번호를 묻지 않는다
+    @Column(name = "signup_provider", nullable = false, length = 10)
+    private String signupProvider = PROVIDER_LOCAL;
 
     @Column(name = "phone")
     private String phone;
@@ -65,6 +72,13 @@ public class User {
         this.createdAt = LocalDateTime.now();
     }
 
+    // 네이버 로그인으로 가입하는 계정. password 에는 아무도 모르는 임의 값을 암호화해 넣는다
+    public static User naver(String email, String encodedPassword, String nickname) {
+        User user = new User(email, encodedPassword, nickname);
+        user.signupProvider = PROVIDER_NAVER;
+        return user;
+    }
+
     public Long getUserId() {
         return userId;
     }
@@ -83,6 +97,19 @@ public class User {
 
     public String getPhone() {
         return phone;
+    }
+
+    public String getSignupProvider() {
+        return signupProvider;
+    }
+
+    public boolean isNaverSignup() {
+        return PROVIDER_NAVER.equals(signupProvider);
+    }
+
+    // 네이버로 가입한 계정인데 필수 약관에 동의한 기록이 없으면 동의 화면을 거쳐야 한다
+    public boolean needsNaverConsent() {
+        return isNaverSignup() && consentAt == null;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -1,0 +1,16 @@
+# 접속 기록(IP 등) 3개월 보관 후 자동 삭제. 개인정보 처리방침의 보유 기간과 맞아야 하므로 바꾸면 방침도 고친다.
+# 설치: sudo install -m 644 logrotate-triplanner /etc/logrotate.d/triplanner
+# 코드를 /home/ubuntu/TriPlanner 가 아닌 곳에 받았다면 아래 두 경로를 고친다.
+/home/ubuntu/TriPlanner/deploy/logs/*.log {
+    su root root
+    daily
+    # 하루에 하나씩 나누고 92일(연속 3개월의 최대 일수)이 지난 파일은 지운다
+    rotate 92
+    maxage 92
+    dateext
+    missingok
+    sharedscripts
+    postrotate
+        docker compose -f /home/ubuntu/TriPlanner/deploy/docker-compose.yml exec -T web nginx -s reopen
+    endscript
+}

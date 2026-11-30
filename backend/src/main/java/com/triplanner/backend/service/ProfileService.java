@@ -89,6 +89,7 @@ public class ProfileService {
 
     private ProfileResponse toResponse(User user) {
         return new ProfileResponse(user.getUserId(), user.getEmail(), user.getNickname(), user.getPhone(),
-                user.isNotifyTripAlerts(), user.isNotifyScheduleAlerts(), user.isConsentMarketing());
+                user.isNotifyTripAlerts(), user.isNotifyScheduleAlerts(), user.isConsentMarketing(),
+                user.getSignupProvider());
     }
 }
