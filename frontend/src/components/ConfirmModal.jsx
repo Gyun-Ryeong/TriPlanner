@@ -6,6 +6,7 @@ import './ConfirmModal.css'
 // 브라우저 기본 confirm 대신 쓰는 공통 확인 창. 열어야 할 때만 렌더링한다.
 // danger: 삭제처럼 되돌릴 수 없는 작업은 확인 버튼을 빨갛게 보여준다
 // busy: 처리 중에는 버튼을 잠그고 닫히지 않는다. error: 처리에 실패했을 때 창 안에 보여줄 안내
+// children: 안내 문장 아래에 넣을 입력칸 (예: 경고 사유). confirmDisabled: 입력이 덜 됐을 때 확인 버튼을 잠근다
 export default function ConfirmModal({
   title,
   message,
@@ -14,6 +15,8 @@ export default function ConfirmModal({
   danger = false,
   busy = false,
   error = '',
+  confirmDisabled = false,
+  children = null,
   onConfirm,
   onCancel,
 }) {
@@ -49,7 +52,7 @@ export default function ConfirmModal({
       }
       if (event.key !== 'Tab') return
       event.preventDefault()
-      const buttons = [...(dialogRef.current?.querySelectorAll('button:not(:disabled)') ?? [])]
+      const buttons = [...(dialogRef.current?.querySelectorAll('textarea, input, button:not(:disabled)') ?? [])]
       if (buttons.length === 0) return
       const current = buttons.indexOf(document.activeElement)
       const step = event.shiftKey ? -1 : 1
@@ -78,6 +81,7 @@ export default function ConfirmModal({
       >
         <h2 id={titleId} className="confirm-modal__title">{title}</h2>
         <p id={messageId} className="confirm-modal__message">{message}</p>
+        {children}
         {error && <p className="confirm-modal__error">{error}</p>}
         <div className="confirm-modal__actions">
           <button ref={cancelRef} type="button" className="btn" disabled={busy} onClick={onCancel}>
@@ -86,7 +90,7 @@ export default function ConfirmModal({
           <button
             type="button"
             className={`btn ${danger ? 'confirm-modal__danger' : 'btn-primary'}`}
-            disabled={busy}
+            disabled={busy || confirmDisabled}
             onClick={onConfirm}
           >
             <Busy busy={busy} text={busyLabel}>{confirmLabel}</Busy>

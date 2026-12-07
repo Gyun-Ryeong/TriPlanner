@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { CONSENT_ITEMS, CONSENT_NOTE } from '../lib/consentTexts.js'
+import useTermsText from '../lib/useTermsText.js'
 
 // 약관 동의 영역 (이메일 회원가입과 네이버 첫 로그인 동의 화면이 같이 쓴다). 스타일은 pages/auth-form.css
 export default function ConsentFields({ consents, onChange }) {
   const [openConsent, setOpenConsent] = useState(null)
+  // 서비스 이용약관은 관리자가 고친 최신 문구(이용약관 화면과 같은 문구)를 보여 준다
+  const [{ text: termsText }] = useTermsText()
   const allChecked = CONSENT_ITEMS.every((item) => consents[item.key])
 
   function handleToggleAll(e) {
@@ -42,7 +45,9 @@ export default function ConsentFields({ consents, onChange }) {
               {openConsent === item.key ? '접기' : '보기'}
             </button>
           </div>
-          {openConsent === item.key && <p className="auth-consent__text">{item.text}</p>}
+          {openConsent === item.key && (
+            <p className="auth-consent__text">{item.key === 'terms' ? termsText : item.text}</p>
+          )}
         </div>
       ))}
 

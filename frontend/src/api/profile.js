@@ -55,3 +55,8 @@ export function withdraw({ password, confirmText, code }) {
     token: authToken(),
   })
 }
+
+// 내가 받은 운영 경고: { warningLimit, warnings: [{ reason, createdAt }] }
+export function getMyWarnings() {
+  return apiRequest('/api/me/warnings', { token: getAuth()?.token })
+}

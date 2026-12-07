@@ -1,0 +1,428 @@
+/* 공지사항 · 자주 묻는 질문 · 문의하기 · 이용약관 공통 */
+.support {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+/* 펼쳐 보는 목록 (공지사항·FAQ) */
+.support-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.support-item + .support-item {
+  border-top: 1px solid var(--color-border);
+}
+
+.support-item summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 4px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.support-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.support-item summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.support-item__mark {
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.support-item__title {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.support-item__date {
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* 펼침 화살표 */
+.support-item__chevron {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--color-text-muted);
+  border-bottom: 2px solid var(--color-text-muted);
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+}
+
+.support-item[open] .support-item__chevron {
+  transform: rotate(-135deg);
+}
+
+.support-item__body {
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.support-item__body p {
+  margin: 0;
+}
+
+.support-item__body p + p {
+  margin-top: 8px;
+}
+
+.support-link {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* FAQ 묶음 제목 */
+.support-group + .support-group {
+  margin-top: 20px;
+}
+
+.support-group__title {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+}
+
+/* 화면 아래 안내 (예: FAQ → 문의하기) */
+.support-footnote {
+  margin: 20px 0 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* 문의하기 */
+.contact-grid {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 20px;
+  align-items: start;
+}
+
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.contact-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.contact-field select,
+.contact-field input,
+.contact-field textarea {
+  padding: 11px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.contact-field textarea {
+  min-height: 180px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.contact-field select:focus,
+.contact-field input:focus,
+.contact-field textarea:focus {
+  outline: 2px solid var(--color-primary-soft);
+  border-color: var(--color-primary);
+}
+
+.contact-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.contact-submit {
+  align-self: flex-start;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.contact-submit:hover {
+  background: var(--color-primary-dark);
+}
+
+.contact-submit:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+}
+
+.contact-side h2 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.contact-side p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.contact-side a {
+  color: var(--color-primary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  .contact-grid {
+    grid-template-columns: 1fr;
+  }
+  .support-item__date {
+    display: none;
+  }
+}
+
+/* 문의하기: DB 저장 방식 */
+.contact-count {
+  align-self: flex-end;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.contact-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-danger);
+}
+
+.contact-done {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 링크로 쓸 때도 버튼과 같은 모양 */
+a.contact-submit {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.contact-login__title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.contact-mine {
+  margin-top: 20px;
+}
+
+.contact-mine__title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* 줄바꿈을 그대로 보여 준다 */
+.inquiry-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.inquiry-answer {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--color-primary);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--color-surface);
+}
+
+.inquiry-answer__head {
+  margin: 0 0 6px !important;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+}
+
+/* 문의 게시판: 공개/비공개 */
+.contact-visibility {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+
+.contact-visibility legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.contact-visibility label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.contact-submit--small {
+  padding: 8px 16px;
+  font-size: 13px;
+}
+
+.inquiry-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 6px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.inquiry-lock {
+  margin-right: 6px;
+  vertical-align: -2px;
+  color: var(--color-text-muted);
+}
+
+.inquiry-mine {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+.inquiry-unlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 320px;
+}
+
+/* 관리자: 게시판 각 글 옆의 경고·삭제 버튼과 답변칸 */
+.inquiry-admin-tools {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.inquiry-admin-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inquiry-admin-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.inquiry-admin-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--color-border);
+}
+
+.inquiry-admin-answer textarea {
+  min-height: 90px;
+}
+
+/* 관리자: 공지·FAQ·약관 편집 칸 */
+.content-new {
+  margin-bottom: 16px;
+}
+
+.content-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.content-form textarea {
+  min-height: 140px;
+}
+
+.content-form .content-form__terms {
+  min-height: 420px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.content-form__row {
+  display: grid;
+  grid-template-columns: 1fr 140px;
+  gap: 12px;
+}
+
+.content-form__date {
+  max-width: 200px;
+}
+
+.content-form__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .content-form__row {
+    grid-template-columns: 1fr;
+  }
+}

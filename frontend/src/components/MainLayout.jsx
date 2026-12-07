@@ -6,6 +6,7 @@ import ChatbotWidget from './ChatbotWidget.jsx'
 import DemoAlertToggle from './DemoAlertToggle.jsx'
 import TripAlertsProvider from './TripAlertsProvider.jsx'
 import UserMenu from './UserMenu.jsx'
+import WarningBanner from './WarningBanner.jsx'
 import './MainLayout.css'
 
 const NAV_ITEMS = [
@@ -17,6 +18,25 @@ const NAV_ITEMS = [
 ]
 
 const ADMIN_NAV_ITEM = { to: '/admin', label: '관리자' }
+
+// 푸터 메뉴. 연결할 화면이 있는 링크만 둔다 (빈 링크 없음)
+const FOOTER_COLUMNS = [
+  {
+    title: '고객지원',
+    links: [
+      { to: '/notice', label: '공지사항' },
+      { to: '/faq', label: '자주 묻는 질문' },
+      { to: '/contact', label: '문의하기' },
+    ],
+  },
+  {
+    title: '약관',
+    links: [
+      { to: '/terms', label: '이용약관' },
+      { to: '/privacy', label: '개인정보 처리방침' },
+    ],
+  },
+]
 
 export default function MainLayout() {
   const navigate = useNavigate()
@@ -70,18 +90,37 @@ export default function MainLayout() {
         </header>
 
         <main className="app-content">
+          {auth && <WarningBanner userKey={auth.email} />}
           <Outlet />
         </main>
 
         <footer className="app-footer">
           <div className="app-footer__inner">
-            <div>
-              <span className="app-footer__logo">TriPlanner</span>
-              <p className="app-footer__tagline">국내 여행의 모든 순간을 더 안전하고 자유롭게</p>
+            <div className="app-footer__brand">
+              <Link to="/" className="app-footer__logo">TriPlanner</Link>
+              <p className="app-footer__tagline">
+                국내 여행의 모든 순간을 더 안전하고 자유롭게.<br />
+                AI 챗봇과 실시간 날씨·특보로 여행을 준비하세요.
+              </p>
             </div>
-            <Link to="/privacy" className="app-footer__privacy">개인정보 처리방침</Link>
+
+            <nav className="app-footer__links" aria-label="푸터 메뉴">
+              {FOOTER_COLUMNS.map((col) => (
+                <div key={col.title} className="app-footer__col">
+                  <span className="app-footer__col-title">{col.title}</span>
+                  {col.links.map((l) => (
+                    <Link key={l.to} to={l.to}>
+                      {l.label}
+                    </Link>
+                  ))}
+                </div>
+              ))}
+            </nav>
+          </div>
+
+          <div className="app-footer__bottom">
             <p className="app-footer__copyright">
-              {auth ? <DemoAlertToggle /> : '©'} 2026 TriPlanner
+              {auth ? <DemoAlertToggle /> : '©'} 2026 TriPlanner. All rights reserved.
             </p>
           </div>
         </footer>
