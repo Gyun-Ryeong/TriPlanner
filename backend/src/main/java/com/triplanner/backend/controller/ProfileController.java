@@ -1,11 +1,13 @@
 package com.triplanner.backend.controller;
 
 import com.triplanner.backend.dto.MarketingConsentRequest;
+import com.triplanner.backend.dto.MyWarningResponse;
 import com.triplanner.backend.dto.NotificationSettingsRequest;
 import com.triplanner.backend.dto.PasswordChangeRequest;
 import com.triplanner.backend.dto.ProfileResponse;
 import com.triplanner.backend.dto.ProfileUpdateRequest;
 import com.triplanner.backend.dto.WithdrawalRequest;
+import com.triplanner.backend.service.ModerationService;
 import com.triplanner.backend.service.ProfileService;
 import com.triplanner.backend.service.WithdrawalService;
 import jakarta.validation.Valid;
@@ -24,10 +26,18 @@ public class ProfileController {
 
     private final ProfileService profileService;
     private final WithdrawalService withdrawalService;
+    private final ModerationService moderationService;
 
-    public ProfileController(ProfileService profileService, WithdrawalService withdrawalService) {
+    public ProfileController(ProfileService profileService, WithdrawalService withdrawalService, ModerationService moderationService) {
         this.profileService = profileService;
         this.withdrawalService = withdrawalService;
+        this.moderationService = moderationService;
+    }
+
+    // 내가 받은 운영 경고
+    @GetMapping("/warnings")
+    public ResponseEntity<MyWarningResponse> getWarnings(Authentication authentication) {
+        return ResponseEntity.ok(moderationService.myWarnings(authentication.getName()));
     }
 
     @GetMapping

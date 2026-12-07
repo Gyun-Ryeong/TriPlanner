@@ -13,11 +13,13 @@ import static org.mockito.Mockito.when;
 
 import com.triplanner.backend.domain.User;
 import com.triplanner.backend.dto.WithdrawalRequest;
+import com.triplanner.backend.repository.InquiryRepository;
 import com.triplanner.backend.repository.TripChecklistItemRepository;
 import com.triplanner.backend.repository.TripDayRepository;
 import com.triplanner.backend.repository.TripItemRepository;
 import com.triplanner.backend.repository.TripRepository;
 import com.triplanner.backend.repository.UserRepository;
+import com.triplanner.backend.repository.UserWarningRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,6 +48,8 @@ class WithdrawalServiceTest {
                 mock(TripDayRepository.class),
                 mock(TripItemRepository.class),
                 mock(TripChecklistItemRepository.class),
+                mock(InquiryRepository.class),
+                mock(UserWarningRepository.class),
                 passwordEncoder,
                 codeService);
 

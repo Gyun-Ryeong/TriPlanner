@@ -2,11 +2,13 @@ package com.triplanner.backend.service;
 
 import com.triplanner.backend.domain.User;
 import com.triplanner.backend.dto.WithdrawalRequest;
+import com.triplanner.backend.repository.InquiryRepository;
 import com.triplanner.backend.repository.TripChecklistItemRepository;
 import com.triplanner.backend.repository.TripDayRepository;
 import com.triplanner.backend.repository.TripItemRepository;
 import com.triplanner.backend.repository.TripRepository;
 import com.triplanner.backend.repository.UserRepository;
+import com.triplanner.backend.repository.UserWarningRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.slf4j.Logger;
@@ -35,6 +37,8 @@ public class WithdrawalService {
     private final TripDayRepository tripDayRepository;
     private final TripItemRepository tripItemRepository;
     private final TripChecklistItemRepository checklistRepository;
+    private final InquiryRepository inquiryRepository;
+    private final UserWarningRepository warningRepository;
     private final PasswordEncoder passwordEncoder;
     private final WithdrawalCodeService codeService;
 
@@ -44,6 +48,8 @@ public class WithdrawalService {
             TripDayRepository tripDayRepository,
             TripItemRepository tripItemRepository,
             TripChecklistItemRepository checklistRepository,
+            InquiryRepository inquiryRepository,
+            UserWarningRepository warningRepository,
             PasswordEncoder passwordEncoder,
             WithdrawalCodeService codeService
     ) {
@@ -54,6 +60,8 @@ public class WithdrawalService {
         this.tripDayRepository = tripDayRepository;
         this.tripItemRepository = tripItemRepository;
         this.checklistRepository = checklistRepository;
+        this.inquiryRepository = inquiryRepository;
+        this.warningRepository = warningRepository;
     }
 
     // 네이버 가입 회원(비밀번호 없음)이 탈퇴할 때 쓸 인증번호를 계정 이메일로 보낸다
@@ -101,7 +109,7 @@ public class WithdrawalService {
         user.restore();
     }
 
-    // 매시 정각에 보관 기간이 지난 탈퇴 회원을 파기한다 (FK 순서: 체크리스트 → 일정 항목 → 일차 → 여행 → 회원)
+    // 매시 정각에 보관 기간이 지난 탈퇴 회원을 파기한다 (FK 순서: 체크리스트 → 일정 항목 → 일차 → 여행 → 문의 → 경고 → 회원)
     @Scheduled(cron = "0 0 * * * *")
     @Transactional
     public void purgeExpired() {
@@ -112,6 +120,8 @@ public class WithdrawalService {
             tripItemRepository.deleteAllOfUser(userId);
             tripDayRepository.deleteAllOfUser(userId);
             tripRepository.deleteAllOfUser(userId);
+            inquiryRepository.deleteAllOfUser(userId);
+            warningRepository.deleteAllOfUser(userId);
             userRepository.delete(user);
         }
         if (!expired.isEmpty()) {

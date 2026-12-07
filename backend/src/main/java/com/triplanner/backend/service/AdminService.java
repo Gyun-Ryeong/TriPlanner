@@ -4,6 +4,7 @@ import com.triplanner.backend.domain.User;
 import com.triplanner.backend.dto.AdminUserResponse;
 import com.triplanner.backend.repository.TripRepository;
 import com.triplanner.backend.repository.UserRepository;
+import com.triplanner.backend.repository.UserWarningRepository;
 import com.triplanner.backend.security.AdminAccounts;
 import java.util.HashMap;
 import java.util.List;
@@ -17,11 +18,18 @@ public class AdminService {
 
     private final UserRepository userRepository;
     private final TripRepository tripRepository;
+    private final UserWarningRepository warningRepository;
     private final AdminAccounts adminAccounts;
 
-    public AdminService(UserRepository userRepository, TripRepository tripRepository, AdminAccounts adminAccounts) {
+    public AdminService(
+            UserRepository userRepository,
+            TripRepository tripRepository,
+            UserWarningRepository warningRepository,
+            AdminAccounts adminAccounts
+    ) {
         this.userRepository = userRepository;
         this.tripRepository = tripRepository;
+        this.warningRepository = warningRepository;
         this.adminAccounts = adminAccounts;
     }
 
@@ -33,12 +41,19 @@ public class AdminService {
             tripCounts.put((Long) row[0], (Long) row[1]);
         }
 
+        Map<Long, Long> warningCounts = new HashMap<>();
+        for (Object[] row : warningRepository.countWarningsByUser()) {
+            warningCounts.put((Long) row[0], (Long) row[1]);
+        }
+
         return userRepository.findAll(Sort.by(Sort.Direction.DESC, "userId")).stream()
-                .map(user -> toResponse(user, tripCounts.getOrDefault(user.getUserId(), 0L)))
+                .map(user -> toResponse(user,
+                        tripCounts.getOrDefault(user.getUserId(), 0L),
+                        warningCounts.getOrDefault(user.getUserId(), 0L)))
                 .toList();
     }
 
-    private AdminUserResponse toResponse(User user, long tripCount) {
+    private AdminUserResponse toResponse(User user, long tripCount, long warningCount) {
         return new AdminUserResponse(
                 user.getUserId(),
                 user.getEmail(),
@@ -48,6 +63,7 @@ public class AdminService {
                 user.isNotifyTripAlerts(),
                 user.isConsentMarketing(),
                 tripCount,
+                warningCount,
                 adminAccounts.isAdmin(user.getEmail()),
                 user.getWithdrawnAt(),
                 user.isWithdrawn() ? user.getWithdrawnAt().plusDays(WithdrawalService.RETENTION_DAYS) : null

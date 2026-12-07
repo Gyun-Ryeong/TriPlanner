@@ -12,6 +12,7 @@ public record AdminUserResponse(
         boolean tripAlertsEnabled,
         boolean marketingConsent,
         long tripCount,
+        long warningCount,
         boolean admin,
         LocalDateTime withdrawnAt,
         LocalDateTime purgeAt
