@@ -1,0 +1,46 @@
+/* 운영 경고 안내: 강조가 필요한 경우라 주의색(--color-warn)을 쓴다 */
+.warning-banner {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border: 1px solid #fcd34d;
+  border-radius: var(--radius-md);
+  background: #fffbeb;
+  color: var(--color-warn);
+  font-size: 14px;
+}
+
+.warning-banner__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.warning-banner__text {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.warning-banner__toggle {
+  padding: 4px 10px;
+  border: 1px solid #fcd34d;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-warn);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.warning-banner__list {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  line-height: 1.7;
+}
+
+.warning-banner__date {
+  margin-right: 8px;
+  font-weight: 600;
+}

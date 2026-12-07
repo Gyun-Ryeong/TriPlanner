@@ -112,3 +112,28 @@
     width: auto;
   }
 }
+
+
+/* 비공개 표시는 강조색 대신 회색 */
+.badge-muted {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+
+
+.admin__notice {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin__user-actions {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: 8px;
+}

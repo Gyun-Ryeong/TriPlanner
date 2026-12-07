@@ -19,6 +19,10 @@ import ProfileEdit from './pages/ProfileEdit.jsx'
 import Alerts from './pages/Alerts.jsx'
 import Admin from './pages/Admin.jsx'
 import Privacy from './pages/Privacy.jsx'
+import Terms from './pages/Terms.jsx'
+import Notice from './pages/Notice.jsx'
+import Faq from './pages/Faq.jsx'
+import Contact from './pages/Contact.jsx'
 import NotFound from './pages/NotFound.jsx'
 
 export default function App() {
@@ -34,6 +38,10 @@ export default function App() {
         <Route path="/festivals" element={<Festivals />} />
         <Route path="/shared/:code" element={<SharedTrip />} />
         <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/notice" element={<Notice />} />
+        <Route path="/faq" element={<Faq />} />
+        <Route path="/contact" element={<Contact />} />
 
         <Route element={<RequireAuth />}>
           <Route path="/schedule" element={<TripSchedule />} />

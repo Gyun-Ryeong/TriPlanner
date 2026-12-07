@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { getAdminUsers, restoreAdminUser } from '../api/admin.js'
+import { getAdminUsers, restoreAdminUser, withdrawAdminUser } from '../api/admin.js'
+import AdminWarnModal, { WARNING_LIMIT } from './AdminWarnModal.jsx'
 import ConfirmModal from './ConfirmModal.jsx'
 import Loading, { Busy } from './Loading.jsx'
 
@@ -16,6 +17,11 @@ export default function AdminUserList() {
   const [restoreTarget, setRestoreTarget] = useState(null)
   const [restoring, setRestoring] = useState(false)
   const [restoreError, setRestoreError] = useState('')
+  const [warnTarget, setWarnTarget] = useState(null)
+  const [withdrawTarget, setWithdrawTarget] = useState(null)
+  const [withdrawing, setWithdrawing] = useState(false)
+  const [withdrawError, setWithdrawError] = useState('')
+  const [notice, setNotice] = useState('')
 
   function fetchUsers() {
     return getAdminUsers()
@@ -39,6 +45,30 @@ export default function AdminUserList() {
       setRestoreError(err.message)
     } finally {
       setRestoring(false)
+    }
+  }
+
+  function handleWarned(result) {
+    setNotice(result.withdrawn
+      ? `경고 ${result.warningCount}회가 쌓여 ${warnTarget.label} 회원을 강제 탈퇴 처리했어요.`
+      : `${warnTarget.label} 회원에게 경고했어요 (${result.warningCount}/${result.warningLimit}회).`)
+    setWarnTarget(null)
+    reloadUsers()
+  }
+
+  // 강제 탈퇴: 일반 탈퇴처럼 14일 보관 뒤 파기, 그 안에는 복구할 수 있다
+  async function handleWithdraw() {
+    setWithdrawing(true)
+    setWithdrawError('')
+    try {
+      await withdrawAdminUser(withdrawTarget.userId)
+      setNotice(`${withdrawTarget.email} 회원을 강제 탈퇴 처리했어요.`)
+      setWithdrawTarget(null)
+      reloadUsers()
+    } catch (err) {
+      setWithdrawError(err.message)
+    } finally {
+      setWithdrawing(false)
     }
   }
 
@@ -87,6 +117,7 @@ export default function AdminUserList() {
       </div>
 
       {error && <p className="admin__error">{error}</p>}
+      {notice && <p className="admin__notice" role="status">{notice}</p>}
 
       <div className="admin__table-wrap">
         <table className="admin__table">
@@ -100,6 +131,7 @@ export default function AdminUserList() {
               <th>여행 수</th>
               <th>여행 알림</th>
               <th>마케팅 동의</th>
+              <th>경고</th>
               <th>상태</th>
             </tr>
           </thead>
@@ -117,6 +149,7 @@ export default function AdminUserList() {
                 <td>{user.tripCount}</td>
                 <td>{user.tripAlertsEnabled ? '켜짐' : '꺼짐'}</td>
                 <td>{user.marketingConsent ? '동의' : '-'}</td>
+                <td>{user.warningCount > 0 ? `${user.warningCount}/${WARNING_LIMIT}` : '-'}</td>
                 <td>
                   {user.withdrawnAt ? (
                     <>
@@ -127,21 +160,51 @@ export default function AdminUserList() {
                       </button>
                     </>
                   ) : (
-                    '정상'
+                    <>
+                      정상
+                      {!user.admin && (
+                        <span className="admin__user-actions">
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => {
+                              setNotice('')
+                              setWarnTarget({
+                                userId: user.userId,
+                                label: user.nickname ? `${user.nickname} (${user.email})` : user.email,
+                                warningCount: user.warningCount,
+                              })
+                            }}
+                          >
+                            경고
+                          </button>
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => {
+                              setWithdrawError('')
+                              setWithdrawTarget(user)
+                            }}
+                          >
+                            강제 탈퇴
+                          </button>
+                        </span>
+                      )}
+                    </>
                   )}
                 </td>
               </tr>
             ))}
             {loading && (
               <tr>
-                <td colSpan={9}>
+                <td colSpan={10}>
                   <Loading text="회원 목록을 불러오는 중..." />
                 </td>
               </tr>
             )}
             {!loading && filtered.length === 0 && (
               <tr>
-                <td colSpan={9} className="admin__empty">
+                <td colSpan={10} className="admin__empty">
                   {query ? '검색 결과가 없습니다.' : '회원이 없습니다.'}
                 </td>
               </tr>
@@ -149,6 +212,24 @@ export default function AdminUserList() {
           </tbody>
         </table>
       </div>
+
+      {warnTarget && (
+        <AdminWarnModal target={warnTarget} onDone={handleWarned} onCancel={() => setWarnTarget(null)} />
+      )}
+
+      {withdrawTarget && (
+        <ConfirmModal
+          title="회원을 강제 탈퇴시킬까요?"
+          message={`${withdrawTarget.email} 회원의 로그인을 바로 막고, 14일 뒤 회원 정보와 여행·문의를 모두 지워요.\n14일 안에는 '복구'로 되돌릴 수 있어요.`}
+          confirmLabel="강제 탈퇴"
+          busyLabel="처리 중..."
+          danger
+          busy={withdrawing}
+          error={withdrawError}
+          onConfirm={handleWithdraw}
+          onCancel={() => setWithdrawTarget(null)}
+        />
+      )}
 
       {restoreTarget && (
         <ConfirmModal
